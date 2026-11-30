@@ -22,15 +22,19 @@ def platform(request):
     return request.config.getoption("--platform")
 
 
-def get_parametrized_values(
-    models: list[str], nn_archive_paths: list[str], platform: str
-):
+def get_parametrized_values(models: str, nn_archive_paths: str, platform: str):
     test_cases = []
     platforms = get_platforms(platform)
 
     if models:
         models = ast.literal_eval(models)
-        test_cases.extend([(*IP, None, model) for model in models for IP in platforms])
+        for ip, device_platform in platforms:
+            platform_models = (
+                models[device_platform] if isinstance(models, dict) else models
+            )
+            test_cases.extend(
+                (ip, device_platform, None, model) for model in platform_models
+            )
     if nn_archive_paths:
         nn_archive_paths = ast.literal_eval(nn_archive_paths)
         test_cases.extend(

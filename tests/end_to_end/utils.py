@@ -1,23 +1,4 @@
-import os
-import sys
-
 import depthai as dai
-import requests
-
-API_KEY = os.getenv("HUBAI_API_KEY", None)
-HUBAI_TEAM_SLUG = os.getenv("HUBAI_TEAM_SLUG", None)
-
-if not API_KEY:
-    raise ValueError(
-        "You must specify your HubAI API key (HUBAI_API_KEY) in order to get the model config."
-    )
-
-if not HUBAI_TEAM_SLUG:
-    raise ValueError(
-        "You must specify your HubAI team slug (HUBAI_TEAM_SLUG) in order to get the model config."
-    )
-
-HEADERS = {"Authorization": f"Bearer {API_KEY}"}
 
 
 def get_inputs_from_archive(nn_archive: dai.NNArchive) -> list:
@@ -67,156 +48,19 @@ def get_num_inputs(nn_archive: dai.NNArchive) -> int:
     return len(inputs)
 
 
-def get_models() -> list[dict]:
-    """Get all the models from the ZOO that correspond to the HubAI team."""
-    url = "https://easyml.cloud.luxonis.com/models/api/v1/models?is_public=true&limit=1000"
-
-    response = requests.get(url, headers=HEADERS)
-
-    if response.status_code != 200:
-        raise ValueError(f"Failed to get models. Status code: {response.status_code}")
-    response = response.json()
-
-    valid_models = []
-
-    for model in response:
-        if model["is_public"] and model["team_slug"] == HUBAI_TEAM_SLUG:
-            model_dict = {
-                "name": model["name"],
-                "slug": model["slug"],
-                "model_id": model["id"],
-            }
-            valid_models.append(model_dict)
-
-    return valid_models
-
-
-def get_model_versions(models: list[dict]) -> list[dict]:
-    """Get all the model versions from the ZOO that correspond to given models."""
-    url = "https://easyml.cloud.luxonis.com/models/api/v1/modelVersions?is_public=True&limit=1000"
-
-    response = requests.get(url, headers=HEADERS)
-
-    if response.status_code != 200:
-        print(f"Failed to get model versions. Status code: {response.status_code}")
-        return None
-
-    response = response.json()
-
-    model_versions = []
-
-    for version in response:
-        for model in models:
-            if version["model_id"] == model["model_id"]:
-                model_version = {
-                    "slug": model["slug"],
-                    "version_slug": version["variant_slug"],
-                    "model_id": model["model_id"],
-                    "version_id": version["id"],
-                    "name": model["name"],
-                }
-                model_versions.append(model_version)
-                break
-
-    return model_versions
-
-
-def get_model_instances(model_versions: list[dict]) -> list[dict]:
-    """Get all the model instances from the ZOO that correspond to the model
-    versions."""
-    url = "https://easyml.cloud.luxonis.com/models/api/v1/modelInstances?is_public=True&limit=1000"
-    response = requests.get(url, headers=HEADERS)
-
-    if response.status_code != 200:
-        print(f"Failed to get model instances. Status code: {response.status_code}")
-        return None
-
-    response = response.json()
-
-    model_instances = []
-
-    already_checked = []
-
-    for instance in response:
-        for model in model_versions:
-            if instance["model_version_id"] == model["version_id"]:
-                if instance["model_version_id"] in already_checked:
-                    continue
-                model_instance = {
-                    "slug": model["slug"],
-                    "version_slug": model["version_slug"],
-                    "model_id": model["model_id"],
-                    "version_id": model["version_id"],
-                    "instance_id": instance["id"],
-                }
-                model_instances.append(model_instance)
-                already_checked.append(instance["model_version_id"])
-                break
-
-    return model_instances
-
-
-def get_model_config_parser(model_instance_id: str) -> dict:
-    """Get the model config from the ZOO."""
-    url = f"https://easyml.cloud.luxonis.com/models/api/v1/modelInstances/{model_instance_id}/config"
-    response = requests.get(url, headers=HEADERS)
-
-    if response.status_code != 200:
-        print(f"Failed to get model config. Status code: {response.status_code}")
-        return None
-
-    return response.json()
-
-
-def get_model_slugs_from_zoo() -> list[str]:
-    """Get all the model slugs from the ZOO."""
-    model_slugs = []
-    models = get_models()
-    model_versions = get_model_versions(models)
-
-    for model in model_versions:
-        model_slugs.append(f"{model['slug']}:{model['version_slug']}")
-
-    return model_slugs
-
-
-def find_slugs_from_zoo(parser: str) -> list[str]:
-    """Find all model slugs that have the required parser."""
-    models = get_models()
-    model_versions = get_model_versions(models)
-    model_instances = get_model_instances(model_versions)
-    relevant_slugs = []
-    already_checked = []
-
-    for ix, instance in enumerate(model_instances):
-        sys.stdout.write(
-            f"\r[{ix + 1}/{len(model_instances)}] Checking model configs..."
-        )
-        sys.stdout.flush()
-        model_config = get_model_config_parser(instance["instance_id"])
-        if model_config is None:
-            continue
-        try:
-            heads = model_config["model"]["heads"]
-        except KeyError:
-            print(
-                f"Model {instance['slug']}:{instance['version_slug']} does not have heads."
-            )
-            continue
-
-        try:
-            parsers = [head["parser"] for head in heads]
-        except KeyError:
-            print(
-                f"Model {instance['slug']}:{instance['version_slug']} does not have a parser."
-            )
-            continue
-
-        if parser in parsers:
-            if instance["version_id"] in already_checked:
-                continue
-            relevant_slugs.append(f"{instance['slug']}:{instance['version_slug']}")
-            already_checked.append(instance["version_id"])
-
-    print()
-    return relevant_slugs
+def get_unsupported_reason(
+    nn_archive: dai.NNArchive, *, native_parsers: bool = False
+) -> str | None:
+    model = nn_archive.getConfig().model
+    if not model.inputs or not model.heads:
+        raise ValueError("NN archive must have inputs and parser heads")
+    if len(model.inputs) > 1:
+        return "The generic camera test requires a single input."
+    if (
+        model.inputs[0].layout not in {"NCHW", "NHWC"}
+        or len(model.inputs[0].shape) != 4
+    ):
+        return "The generic camera test requires a four-dimensional NCHW or NHWC input."
+    if not native_parsers and any(head.parser == "SSD" for head in model.heads):
+        return "SSD has no host parser implementation in depthai-nodes."
+    return None

@@ -4,7 +4,9 @@ import os
 import sys
 
 import pytest
-from utils import find_slugs_from_zoo, get_model_slugs_from_zoo
+from hubai_sdk import HubAIClient
+from hubai_sdk.utils.types import ModelType
+from zoo import get_models_by_platform
 
 from depthai_nodes.logging import get_logger
 
@@ -29,14 +31,15 @@ def main():
         default="",
         help="Model from HubAI.",
     )
-    arg_parser.add_argument("-all", action="store_true", help="Run all tests")
+    arg_parser.add_argument("-all", "--all", action="store_true", help="Run all tests")
     arg_parser.add_argument(
         "-p", "--parser", default="", help="Name of the specific parser to test."
     )
     arg_parser.add_argument(
         "--platform",
-        type=str,
+        type=str.lower,
         default="",
+        choices=["", "both", "rvc2", "rvc4", "rvc2-usb", "rvc4-usb"],
         help="RVC platform to run the tests on. Default is both.",
     )
     arg_parser.add_argument(
@@ -52,48 +55,40 @@ def main():
     run_all = args.all
     parser = args.parser
     rvc_platform = "both" if args.platform == "" else args.platform
-    dai_protocol = None
 
     if rvc_platform.endswith("-usb"):
-        rvc_platform, dai_protocol = rvc_platform.rsplit("-", 1)
+        rvc_platform = rvc_platform.removesuffix("-usb")
+        os.environ["DEPTHAI_PROTOCOL"] = "usb"
 
-    supported_models = json.load(open("supported_models.json"))
-    if args.depthai_nodes_version not in supported_models:
-        run_all = True
-    else:
-        run_all = False
-        model = supported_models[args.depthai_nodes_version]
-        logger.info(
-            f"\nRunning on release version {args.depthai_nodes_version} with preselected {len(model)} models."
-        )
-
-    if model:
-        run_all = False
+    supported_models = json.load(
+        open(os.path.join(os.path.dirname(__file__), "supported_models.json"))
+    )
+    release_models = supported_models.get(args.depthai_nodes_version)
+    if run_all and (nn_archive_path or model):
+        raise ValueError("You can't pass both -all and -nn_archive_path or -model")
+    run_all = not (model or nn_archive_path)
 
     logger.info(f"\nRun all tests: {run_all}")
     logger.info(f"RVC2 IP: {os.getenv('RVC2_IP', '')}")
     logger.info(f"RVC4 IP: {os.getenv('RVC4_IP', '')}")
     logger.info(
-        f"RVC platform: {'RVC2 & RVC4' if rvc_platform == '' else rvc_platform}"
+        f"RVC platform: {'RVC2 & RVC4' if rvc_platform == 'both' else rvc_platform}"
     )
 
-    if run_all and (nn_archive_path or model):
-        raise ValueError("You can't pass both -all and -nn_archive_path or -model")
-
-    if run_all:
-        model = get_model_slugs_from_zoo()
-
-    if parser:
-        model = find_slugs_from_zoo(parser)
-        if len(model) == 0:
-            raise ValueError(f"No models found for parser {parser}")
-        else:
-            logger.info(f"Found models for parser {parser}: {model}")
+    if run_all or parser:
+        platforms = (
+            ["RVC2", "RVC4"] if rvc_platform == "both" else [rvc_platform.upper()]
+        )
+        model = get_models_by_platform(
+            HubAIClient(api_key=os.environ["HUBAI_API_KEY"]),
+            [ModelType[platform] for platform in platforms],
+            team=os.environ["HUBAI_TEAM_SLUG"],
+            parser=parser,
+            release_models=release_models,
+        )
 
     if not nn_archive_path and not model:
         raise ValueError("You have to pass either path to NNArchive or model")
-
-    model = [f"{m}" for m in model]
 
     command = [
         "test_e2e.py",

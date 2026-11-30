@@ -13,7 +13,7 @@ MODEL_PREPARATION_TIMEOUT = 120
 PIPELINE_TIMEOUT = 120
 
 
-def prepare_model(model: str, platform: str) -> str:
+def prepare_model(model: str, platform: str, *, native_parsers: bool = False) -> str:
     with TemporaryDirectory(prefix="depthai-e2e-model-") as directory:
         result_path = Path(directory) / "archive-path.txt"
         command = [
@@ -26,6 +26,8 @@ def prepare_model(model: str, platform: str) -> str:
             "--output",
             str(result_path),
         ]
+        if native_parsers:
+            command.append("--native-parsers")
         try:
             subprocess.run(command, check=True, timeout=MODEL_PREPARATION_TIMEOUT)
         except subprocess.TimeoutExpired:
@@ -34,6 +36,8 @@ def prepare_model(model: str, platform: str) -> str:
                 f"for {model} on {platform}; pipeline was not started."
             )
         except subprocess.CalledProcessError as exc:
+            if exc.returncode == 8:
+                pytest.skip(result_path.read_text(encoding="utf-8"))
             pytest.fail(
                 f"Model preparation failed for {model} on {platform} "
                 f"(exit code {exc.returncode}); pipeline was not started."
@@ -50,6 +54,8 @@ def get_platforms(platform: str) -> list[tuple[str, str]]:
         return [(rvc2_ip, "RVC2")]
     if platform.lower() == "rvc4":
         return [(rvc4_ip, "RVC4")]
+    if platform.lower() not in {"", "both"}:
+        raise ValueError(f"Unknown test platform: {platform}")
     return platforms
 
 
@@ -67,7 +73,9 @@ def run_pipeline(
     if model:
         if "xfeat" in model:
             pytest.skip(f"The model {model} is not supported in this test.")
-        nn_archive_path = prepare_model(model, ip_platform)
+        nn_archive_path = prepare_model(
+            model, ip_platform, native_parsers=native_parsers
+        )
 
     time.sleep(10)
 
@@ -87,11 +95,13 @@ def run_pipeline(
         subprocess.run(command, check=True, timeout=PIPELINE_TIMEOUT)
     except subprocess.CalledProcessError as exc:
         if exc.returncode == 5:
-            pytest.skip(f"Model {model} not supported on {ip_platform}.")
+            pytest.fail(f"Selected archive for {model} does not support {ip_platform}.")
         if exc.returncode == 6:
-            pytest.skip(f"Can't connect to the device with IP/mxid: {IP}")
+            pytest.fail(f"Can't connect to the device with IP/mxid: {IP}")
         if exc.returncode == 8:
-            pytest.skip(f"The model {model} is not supported in this test.")
+            pytest.fail(
+                f"Selected model {model} is not supported by this pipeline test."
+            )
         if exc.returncode == 9:
             pytest.fail(
                 f"Couldn't load NN archive {nn_archive_path} for model {model}."
