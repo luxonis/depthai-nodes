@@ -3,10 +3,42 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import pytest
 
 MANUAL_SCRIPT = Path(__file__).with_name("manual.py")
+DOWNLOAD_SCRIPT = Path(__file__).with_name("download_model.py")
+MODEL_PREPARATION_TIMEOUT = 120
+PIPELINE_TIMEOUT = 120
+
+
+def prepare_model(model: str, platform: str) -> str:
+    with TemporaryDirectory(prefix="depthai-e2e-model-") as directory:
+        result_path = Path(directory) / "archive-path.txt"
+        command = [
+            sys.executable,
+            str(DOWNLOAD_SCRIPT),
+            "--model",
+            model,
+            "--platform",
+            platform,
+            "--output",
+            str(result_path),
+        ]
+        try:
+            subprocess.run(command, check=True, timeout=MODEL_PREPARATION_TIMEOUT)
+        except subprocess.TimeoutExpired:
+            pytest.fail(
+                f"Model preparation timed out after {MODEL_PREPARATION_TIMEOUT}s "
+                f"for {model} on {platform}; pipeline was not started."
+            )
+        except subprocess.CalledProcessError as exc:
+            pytest.fail(
+                f"Model preparation failed for {model} on {platform} "
+                f"(exit code {exc.returncode}); pipeline was not started."
+            )
+        return result_path.read_text(encoding="utf-8")
 
 
 def get_platforms(platform: str) -> list[tuple[str, str]]:
@@ -29,10 +61,15 @@ def run_pipeline(
     *,
     native_parsers: bool = False,
 ) -> None:
-    time.sleep(10)
-
     if not (nn_archive_path or model):
         raise ValueError("You have to pass either an NN archive path or a model")
+
+    if model:
+        if "xfeat" in model or "convnext" in model:
+            pytest.skip(f"The model {model} is not supported in this test.")
+        nn_archive_path = prepare_model(model, ip_platform)
+
+    time.sleep(10)
 
     print(
         f"Testing model {model} from NN archive {nn_archive_path} on device with "
@@ -40,29 +77,28 @@ def run_pipeline(
         flush=True,
     )
 
-    command = [sys.executable, str(MANUAL_SCRIPT)]
-    if model:
-        command.extend(["-m", model])
-    else:
-        command.extend(["-nn", str(nn_archive_path)])
+    command = [sys.executable, str(MANUAL_SCRIPT), "-nn", str(nn_archive_path)]
     if IP:
         command.extend(["-ip", IP])
     if native_parsers:
         command.append("--native-parsers")
 
     try:
-        subprocess.run(command, check=True, timeout=120)
+        subprocess.run(command, check=True, timeout=PIPELINE_TIMEOUT)
     except subprocess.CalledProcessError as exc:
         if exc.returncode == 5:
             pytest.skip(f"Model {model} not supported on {ip_platform}.")
         if exc.returncode == 6:
             pytest.skip(f"Can't connect to the device with IP/mxid: {IP}")
-        if exc.returncode == 7:
-            pytest.skip(f"Couldn't find model {model} for {ip_platform} in the ZOO")
         if exc.returncode == 8:
             pytest.skip(f"The model {model} is not supported in this test.")
         if exc.returncode == 9:
-            pytest.skip(f"Couldn't load model {model} from its NN archive.")
+            pytest.fail(
+                f"Couldn't load NN archive {nn_archive_path} for model {model}."
+            )
         raise RuntimeError("Pipeline crashed.") from exc
     except subprocess.TimeoutExpired:
-        pytest.fail("Pipeline timeout.")
+        pytest.fail(
+            f"Pipeline timed out after {PIPELINE_TIMEOUT}s on {ip_platform} "
+            f"using local NN archive {nn_archive_path}."
+        )

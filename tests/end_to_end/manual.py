@@ -59,17 +59,17 @@ with dai.Pipeline(device) as pipeline:
             )
             device.close()
             exit(7)
-        try:
-            nn_archive = dai.NNArchive(nn_archive_path)
-            logger.debug("(4) NN archive loaded.")
-        except Exception as e:
-            logger.debug(e)
-            logger.warning(f"Couldn't load the model {args.model} from NN archive.")
-            device.close()
-            exit(9)
-
     else:
-        nn_archive = dai.NNArchive(args.nn_archive)
+        nn_archive_path = args.nn_archive
+
+    try:
+        nn_archive = dai.NNArchive(nn_archive_path)
+        logger.debug("(4) NN archive loaded.")
+    except Exception as e:
+        logger.warning(e)
+        logger.warning(f"Couldn't load NN archive {nn_archive_path}.")
+        device.close()
+        exit(9)
 
     model_platforms = [platform.name for platform in nn_archive.getSupportedPlatforms()]
 

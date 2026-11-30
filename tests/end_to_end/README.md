@@ -3,6 +3,27 @@
 This directory contains end-to-end tests for DepthAI. These tests are designed to run on a real device and test the complete pipeline with camera, neural network, and parsers from depthai-nodes.
 The broad model suite uses `HostParsingNeuralNetwork` to run models with parser implementations from depthai-nodes and verify that a parsed message is returned. Models such as SSD that do not have a depthai-nodes parser implementation are skipped. A smaller native-parser smoke suite also runs `ParsingNeuralNetwork` with YuNet, YOLOv6, and selfie segmentation on each selected platform. This covers a beta parser, native detection, and native segmentation without doubling the complete model matrix. If an error is raised during the process, the test will fail.
 
+## Model preparation and pipeline execution
+
+For each Zoo model, pytest first runs `download_model.py` in a separate subprocess.
+It calls `dai.getModelFromZoo(..., useCached=False)` for the selected platform and
+validates the downloaded file with `dai.NNArchive`. This stage has a 120-second
+timeout and does not open a device. The archive path is passed through a temporary
+result file so download logs remain visible in the test output.
+
+After preparation succeeds, pytest passes the local archive to `manual.py -nn`.
+Device connection, pipeline setup, and receipt of parser output have their own
+120-second timeout. Tests given a local archive bypass the download stage.
+Both host-parser and native-parser tests use this flow.
+
+Download errors, preparation timeouts, and invalid archives fail the test; they
+are not treated as unsupported-model skips. Preparation failures prevent the
+pipeline subprocess from starting. Pipeline timeouts are reported separately.
+Known unsupported models and parser/input combinations retain their skips.
+
+The standalone `manual.py -m` debugging command still downloads and runs in one
+process; the separate deadlines apply to the pytest runner.
+
 ## Running the tests on GitHub Actions
 
 You can manually trigger the Github action to run the HIL tests. There is a workflow parameter `additional-parameter` that can be used to specify the desired test. Default is `-all`. The available options are: `-all`, `-p <parser_name>`, `-m <model_1> <model_2> ...`, `-nn <path_to_archive_1> <path_to_archive_2> ...`. You can also specify with branch or release you want to run the tests on. The default is `main` - main branch of the repository.
