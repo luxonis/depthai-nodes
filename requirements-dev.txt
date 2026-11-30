@@ -7,4 +7,4 @@ coverage-badge>=1.1.0
 b2==3.16.1
 pytest-xdist
 
-hubai-sdk==0.3.4
+hubai-sdk>=0.3.4
