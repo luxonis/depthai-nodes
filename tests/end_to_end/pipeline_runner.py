@@ -5,7 +5,10 @@ import time
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+import depthai as dai
 import pytest
+
+from tests.end_to_end.utils import get_unsupported_reason
 
 MANUAL_SCRIPT = Path(__file__).with_name("manual.py")
 DOWNLOAD_SCRIPT = Path(__file__).with_name("download_model.py")
@@ -76,6 +79,12 @@ def run_pipeline(
         nn_archive_path = prepare_model(
             model, ip_platform, native_parsers=native_parsers
         )
+    else:
+        reason = get_unsupported_reason(
+            dai.NNArchive(nn_archive_path), native_parsers=native_parsers
+        )
+        if reason:
+            pytest.skip(reason)
 
     time.sleep(10)
 

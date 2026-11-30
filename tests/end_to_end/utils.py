@@ -52,8 +52,10 @@ def get_unsupported_reason(
     nn_archive: dai.NNArchive, *, native_parsers: bool = False
 ) -> str | None:
     model = nn_archive.getConfig().model
-    if not model.inputs or not model.heads:
-        raise ValueError("NN archive must have inputs and parser heads")
+    if not model.inputs:
+        raise ValueError("NN archive must have inputs")
+    if not any(head.parser for head in model.heads or []):
+        return "NN archive does not define a parser."
     if len(model.inputs) > 1:
         return "The generic camera test requires a single input."
     if (
