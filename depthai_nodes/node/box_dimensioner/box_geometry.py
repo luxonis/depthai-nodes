@@ -16,6 +16,15 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
+def _dot(points: np.ndarray, vector: np.ndarray) -> np.ndarray:
+    """Return the dot product of each ``(N, 3)`` point with a vector.
+
+    Use it instead of ``points @ vector``, which runs on the BLAS thread pool: its
+    threads keep every core busy and slow down the other host nodes.
+    """
+    return np.einsum("ij,j->i", points, vector)
+
+
 class BoxGeometry:
     """Measure box dimensions from a millimeter point cloud of one box."""
 
@@ -120,7 +129,7 @@ class BoxGeometry:
         pts = points[idx] if idx.size else points
 
         # Distance of every box point to the support plane; isolate the top band
-        distances = np.abs(pts @ plane_eq[:3] + plane_eq[3])
+        distances = np.abs(_dot(pts, plane_eq[:3]) + plane_eq[3])
         top = float(np.percentile(distances, self.HEIGHT_PERCENTILE))
         top_band_distances = distances[distances > self.TOP_PLANE_BAND_FRACTION * top]
         return self._estimate_top_height(top_band_distances)
@@ -207,7 +216,7 @@ class BoxGeometry:
         d = float(plane_eq[3])
 
         if reference_points.shape[0] > 0:
-            signed = reference_points @ normal + d
+            signed = _dot(reference_points, normal) + d
             signed = signed[np.isfinite(signed)]
             if signed.size > 0 and np.median(signed) < 0:
                 normal = -normal
@@ -234,8 +243,8 @@ class BoxGeometry:
 
         # origin = -d * normal, so (p - origin) . normal == p . normal + d, but
         # using origin keeps it consistent with the (possibly flipped) frame.
-        signed_height = (points - origin) @ normal
+        signed_height = _dot(points - origin, normal)
 
         rel = points - signed_height[:, None] * normal - origin
-        xy = np.column_stack([rel @ u, rel @ v]).astype(np.float32)
+        xy = np.column_stack([_dot(rel, u), _dot(rel, v)]).astype(np.float32)
         return xy, signed_height.astype(np.float32)

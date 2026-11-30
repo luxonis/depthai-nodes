@@ -24,6 +24,9 @@ CLOUD_KEY = "cloud"
 # one's points lie within LINK_DISTANCE_MM of the other.
 LINK_DISTANCE_MM = 10.0
 MIN_LINK_FRACTION = 0.3
+# A smaller box view with more points is checked on about this many of them, evenly
+# spaced over it: the distance check is costly, and the fraction needs no more.
+MAX_LINK_POINTS = 1000
 # A box seen by several views keeps one point per voxel of this size.
 MERGE_VOXEL_SIZE_MM = 3.0
 # A key absent for this many consecutive frames is forgotten.
@@ -239,13 +242,14 @@ def _linked(first: np.ndarray, second: np.ndarray) -> bool:
     import open3d as o3d
 
     smaller, other = sorted((first, second), key=len)
+    checked = smaller[:: max(1, len(smaller) // MAX_LINK_POINTS)]
     clouds = [
         o3d.geometry.PointCloud(o3d.utility.Vector3dVector(points.astype(np.float64)))
-        for points in (smaller, other)
+        for points in (checked, other)
     ]
     distances = np.asarray(clouds[0].compute_point_cloud_distance(clouds[1]))
     near = np.count_nonzero(distances <= LINK_DISTANCE_MM)
-    return bool(near / len(smaller) >= MIN_LINK_FRACTION)
+    return bool(near / len(checked) >= MIN_LINK_FRACTION)
 
 
 def _merge(views: list[np.ndarray]) -> np.ndarray:

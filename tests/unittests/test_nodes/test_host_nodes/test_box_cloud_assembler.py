@@ -9,6 +9,7 @@ from depthai_nodes.node.box_associator import box_cloud_assembler
 from depthai_nodes.node.box_associator.box_cloud_assembler import (
     LINK_DISTANCE_MM,
     MAX_ABSENT_FRAMES,
+    MAX_LINK_POINTS,
     MERGE_VOXEL_SIZE_MM,
     MIN_LINK_FRACTION,
     BoxCloudAssembler,
@@ -337,6 +338,24 @@ def test_box_views_link_from_min_link_fraction_of_the_smaller_ones_points(
     [clouds] = run([frame([{1: larger}, {2: smaller}])])
 
     assert len(clouds.items) == (1 if linked else 2)
+
+
+@pytest.mark.parametrize(
+    ("near_share", "near_first", "linked"), [(0.2, True, False), (0.6, False, True)]
+)
+def test_a_box_view_over_max_link_points_links_by_the_near_share_of_all_its_points(
+    near_share, near_first, linked
+):
+    """The first ``MAX_LINK_POINTS`` points alone would give the opposite answer."""
+    rng = np.random.default_rng(0)
+    count = 5 * MAX_LINK_POINTS
+    near = flat_patch(rng, int(near_share * count), 0)
+    far = flat_patch(rng, count - len(near), 200)
+    smaller = np.concatenate([near, far] if near_first else [far, near])
+    # Covers the near patch with a 40 mm margin.
+    larger = flat_patch(rng, 4 * count, -40, size=120)
+
+    assert box_cloud_assembler._linked(smaller, larger) is linked
 
 
 # How far inside or outside LINK_DISTANCE_MM the box views lie.
