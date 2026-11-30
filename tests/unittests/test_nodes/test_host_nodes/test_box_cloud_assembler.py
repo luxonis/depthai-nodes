@@ -144,12 +144,19 @@ def test_a_one_view_box_cloud_holds_its_cleaned_box_view_as_float32():
     )
 
 
+# The side of a flat patch that holds enough voxels for a box view at any voxel size.
+PATCH_SIDE_MM = 20 * BoxGeometry.VOXEL_SIZE
+
+
 def patch_cleaned_to(count: int) -> np.ndarray:
     """Return scattered points that ``BoxGeometry.clean`` thins to ``count``."""
     for seed in range(1000):
         rng = np.random.default_rng(seed)
         points = np.column_stack(
-            [rng.uniform(0, 60, (count * 3 // 2, 2)), np.full(count * 3 // 2, 900)]
+            [
+                rng.uniform(0, PATCH_SIDE_MM, (count * 3 // 2, 2)),
+                np.full(count * 3 // 2, 900),
+            ]
         ).astype(np.float32)
         if len(BoxGeometry().clean(points)) == count:
             return points
@@ -380,7 +387,7 @@ def distance_checks(monkeypatch) -> list[tuple[np.ndarray, np.ndarray]]:
 def test_box_views_link_only_within_link_distance(distance_checks, offset, linked):
     """Box views whose bounds lie over ``LINK_DISTANCE_MM`` apart skip the distance
     check."""
-    points = flat_patch(np.random.default_rng(0), 2000, 0)
+    points = flat_patch(np.random.default_rng(0), 2000, 0, size=PATCH_SIDE_MM)
     lift = np.array([0, 0, LINK_DISTANCE_MM + offset * DISTANCE_MARGIN_MM], np.float32)
 
     [clouds] = run([frame([{1: points}, {2: points + lift}])])
@@ -394,11 +401,11 @@ def test_box_views_with_overlapping_bounds_link_only_within_link_distance(
     distance_checks, offset, linked
 ):
     rng = np.random.default_rng(0)
-    points = flat_patch(rng, 2000, 0)
+    points = flat_patch(rng, 2000, 0, size=PATCH_SIDE_MM)
     lift = np.array([0, 0, LINK_DISTANCE_MM + offset * DISTANCE_MARGIN_MM], np.float32)
     # A far patch at the lifted height makes the bounds overlap, so the distance
     # between the patch and its lifted copy decides.
-    far = flat_patch(rng, 2000, 200) + lift
+    far = flat_patch(rng, 2000, 200, size=PATCH_SIDE_MM) + lift
 
     [clouds] = run([frame([{1: np.concatenate([points, far])}, {2: points + lift}])])
 
@@ -443,7 +450,7 @@ def test_a_box_clouds_coverage_is_the_highest_of_its_box_views():
 def test_a_dropped_box_view_does_not_count_toward_coverage():
     too_few = patch_cleaned_to(BoxGeometry.MIN_POINTS - 1)
     rng = np.random.default_rng(0)
-    kept = with_holes(flat_patch(rng, 2000, 0), 0.5)
+    kept = with_holes(flat_patch(rng, 2000, 0, size=PATCH_SIDE_MM), 0.5)
 
     [clouds] = run([frame([{1: kept}, {2: too_few}])])
 

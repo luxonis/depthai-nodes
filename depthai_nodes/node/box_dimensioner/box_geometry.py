@@ -29,7 +29,7 @@ class BoxGeometry:
     """Measure box dimensions from a millimeter point cloud of one box."""
 
     MIN_POINTS = 50
-    VOXEL_SIZE = 3.0
+    VOXEL_SIZE = 5.0
     OUTLIER_NEIGHBORS = 10
     OUTLIER_STD_RATIO = 0.2
     MAD_K = 3.0
