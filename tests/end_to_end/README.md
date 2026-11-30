@@ -19,7 +19,9 @@ Both host-parser and native-parser tests use this flow.
 Download errors, preparation timeouts, and invalid archives fail the test; they
 are not treated as unsupported-model skips. Preparation failures prevent the
 pipeline subprocess from starting. Pipeline timeouts are reported separately.
-Known unsupported models and parser/input combinations retain their skips.
+XFeat retains its model-name skip because the generic test does not configure
+its reference frame or second camera. ConvNeXt is included. Unsupported platform
+and parser/input combinations retain their skips.
 
 The standalone `manual.py -m` debugging command still downloads and runs in one
 process; the separate deadlines apply to the pytest runner.
