@@ -1,7 +1,23 @@
 # End-to-end tests
 
 This directory contains end-to-end tests for DepthAI. These tests are designed to run on a real device and test the complete pipeline with camera, neural network, and parsers from depthai-nodes.
-The broad model suite uses `HostParsingNeuralNetwork` to run models with parser implementations from depthai-nodes and verify that a parsed message is returned. Models such as SSD that do not have a depthai-nodes parser implementation are skipped. A smaller native-parser smoke suite also runs `ParsingNeuralNetwork` with YuNet, YOLOv6, and selfie segmentation on each selected platform. This covers a beta parser, native detection, and native segmentation without doubling the complete model matrix. If an error is raised during the process, the test will fail.
+The broad model suite uses `HostParsingNeuralNetwork` to run models with parser implementations from depthai-nodes and verify that a parsed message is returned. Models such as SSD that do not have a depthai-nodes parser implementation are skipped during archive preparation. A smaller native-parser smoke suite also runs `ParsingNeuralNetwork` with YuNet, YOLOv6, and selfie segmentation on each selected platform. This covers a beta parser, native detection, and native segmentation without doubling the complete model matrix. If an error is raised during the process, the test will fail.
+
+## Model selection and execution
+
+`hubai-sdk` selects public models from `HUBAI_TEAM_SLUG` with available NN archive
+exports for the requested platform. Set the team to `luxonis` for official models.
+Each variant uses its newest available export, pinned by hash. Release lists and
+`-p` narrow this selection; explicit `-m` requests bypass discovery. `-p` cannot
+be combined with `-m` or `-nn`.
+
+Zoo archives are downloaded without caching through `getModelFromZoo()` and
+validated before opening a device. Preparation and pipeline execution each have
+a separate 120-second timeout. Local archives (`-nn`) skip downloading.
+
+Discovery, download (including 404), archive validation, and pipeline errors fail
+the test. Archives without parsers, unsupported inputs/layouts, and SSD host parsing
+are skipped with a reason. XFeat is excluded because it requires a reference input.
 
 ## Running the tests on GitHub Actions
 
