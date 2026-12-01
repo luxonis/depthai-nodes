@@ -90,7 +90,7 @@ in millimeters, normalized on construction. ``toJson()``, ``fromJson()``,
   enough of the point cloud on it. The on-plane ratio is not a candidate's
   inlier ratio.
 
-`depthai_nodes.node.AutoSupportPlane` sends an `AutoSupportPlaneResult` for each
+`depthai_nodes.node.AutoSupportPlaneCalibration` sends an `AutoSupportPlaneResult` for each
 finished cycle: ``passed`` tells whether it found or confirmed a support plane,
 and ``plane`` is the support plane in use, or ``None`` when there is none. It
 is a Python ``Buffer`` subclass, so it travels between host nodes only; over
@@ -99,6 +99,13 @@ XLink or a ``RemoteConnection`` it arrives as a bare ``Buffer``.
 The fields of these messages are read-only. `SupportPlane` and
 `SupportPlaneCandidate` are frozen dataclasses that take keyword arguments and
 raise ``TypeError`` for a wrong type or ``ValueError`` for an invalid value.
+
+`depthai_nodes.node.SupportPlaneCalibration` publishes a
+`SupportPlaneCandidateBatch` with zero or more `PlaneAssessment` values per
+fit. A `SupportPlaneVerificationRequest` produces a
+`SupportPlaneVerificationResult` with one assessment and the echoed request
+ID. Both outputs preserve the cloud metadata and record the gravity direction
+and IMU timestamps separately.
 
 Box measurement
 ---------------
@@ -147,6 +154,7 @@ MeasureAnything messages retain nested Python values on one host. They have no X
 RemoteConnection serialization.
 """
 
+from .auto_support_plane_config import AutoSupportPlaneConfig
 from .auto_support_plane_result import AutoSupportPlaneResult
 from .axial_depth import AxialDepthFrameResult
 from .box_detections import BoxDetection, BoxDetections
@@ -155,6 +163,13 @@ from .box_measurements import (
     BoxMeasurementResult,
     BoxMeasurements,
     MeasurementStatus,
+)
+from .camera_movement import (
+    CameraMovementCalibrationState,
+    CameraMovementControl,
+    CameraMovementEvent,
+    CameraMovementReason,
+    CameraMovementStatus,
 )
 from .collection import Collection
 from .gathered_data import GatheredData
@@ -170,8 +185,13 @@ from .snap_data import SnapData
 from .support_plane import SupportPlane, SupportPlaneCandidate
 from .support_plane_calibration import (
     CalibrationOutcome,
+    PlaneAssessment,
+    PlaneAssessmentReason,
+    SupportPlaneCalibrationConfigMessage,
     SupportPlaneCalibrationControl,
     SupportPlaneCalibrationResult,
+    SupportPlaneCandidateBatch,
+    SupportPlaneVerificationRequest,
     SupportPlaneVerificationResult,
 )
 
@@ -192,11 +212,22 @@ __all__ = [
     "BoxMeasurementResult",
     "BoxDimensions",
     "MeasurementStatus",
+    "CameraMovementCalibrationState",
+    "CameraMovementControl",
+    "CameraMovementEvent",
+    "CameraMovementReason",
+    "CameraMovementStatus",
     "SupportPlane",
     "SupportPlaneCandidate",
     "SupportPlaneCalibrationControl",
+    "SupportPlaneCalibrationConfigMessage",
     "SupportPlaneCalibrationResult",
     "SupportPlaneVerificationResult",
+    "AutoSupportPlaneConfig",
     "AutoSupportPlaneResult",
     "CalibrationOutcome",
+    "PlaneAssessment",
+    "PlaneAssessmentReason",
+    "SupportPlaneCandidateBatch",
+    "SupportPlaneVerificationRequest",
 ]
