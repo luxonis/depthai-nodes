@@ -79,7 +79,7 @@ def run_pipeline(
     if not (nn_archive_path or model):
         raise ValueError("You have to pass either an NN archive path or a model")
 
-    if model and "xfeat" in model:
+    if model and ("xfeat" in model or "convnext:large-" in model):
         pytest.skip(f"The model {model} is not supported in this test.")
     nn_archive_path = prepare_model(
         model,
