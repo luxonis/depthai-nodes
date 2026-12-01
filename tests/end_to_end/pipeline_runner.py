@@ -5,10 +5,7 @@ import time
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-import depthai as dai
 import pytest
-
-from tests.end_to_end.utils import get_unsupported_reason
 
 MANUAL_SCRIPT = Path(__file__).with_name("manual.py")
 DOWNLOAD_SCRIPT = Path(__file__).with_name("download_model.py")
@@ -16,19 +13,28 @@ MODEL_PREPARATION_TIMEOUT = 120
 PIPELINE_TIMEOUT = 120
 
 
-def prepare_model(model: str, platform: str, *, native_parsers: bool = False) -> str:
+def prepare_model(
+    model: str | None,
+    platform: str,
+    *,
+    nn_archive_path: str | None = None,
+    native_parsers: bool = False,
+) -> str:
+    source = model or nn_archive_path
     with TemporaryDirectory(prefix="depthai-e2e-model-") as directory:
         result_path = Path(directory) / "archive-path.txt"
         command = [
             sys.executable,
             str(DOWNLOAD_SCRIPT),
-            "--model",
-            model,
             "--platform",
             platform,
             "--output",
             str(result_path),
         ]
+        if model:
+            command.extend(["--model", model])
+        else:
+            command.extend(["--nn-archive", str(nn_archive_path)])
         if native_parsers:
             command.append("--native-parsers")
         try:
@@ -36,13 +42,13 @@ def prepare_model(model: str, platform: str, *, native_parsers: bool = False) ->
         except subprocess.TimeoutExpired:
             pytest.fail(
                 f"Model preparation timed out after {MODEL_PREPARATION_TIMEOUT}s "
-                f"for {model} on {platform}; pipeline was not started."
+                f"for {source} on {platform}; pipeline was not started."
             )
         except subprocess.CalledProcessError as exc:
             if exc.returncode == 8:
                 pytest.skip(result_path.read_text(encoding="utf-8"))
             pytest.fail(
-                f"Model preparation failed for {model} on {platform} "
+                f"Model preparation failed for {source} on {platform} "
                 f"(exit code {exc.returncode}); pipeline was not started."
             )
         return result_path.read_text(encoding="utf-8")
@@ -73,18 +79,14 @@ def run_pipeline(
     if not (nn_archive_path or model):
         raise ValueError("You have to pass either an NN archive path or a model")
 
-    if model:
-        if "xfeat" in model:
-            pytest.skip(f"The model {model} is not supported in this test.")
-        nn_archive_path = prepare_model(
-            model, ip_platform, native_parsers=native_parsers
-        )
-    else:
-        reason = get_unsupported_reason(
-            dai.NNArchive(nn_archive_path), native_parsers=native_parsers
-        )
-        if reason:
-            pytest.skip(reason)
+    if model and "xfeat" in model:
+        pytest.skip(f"The model {model} is not supported in this test.")
+    nn_archive_path = prepare_model(
+        model,
+        ip_platform,
+        nn_archive_path=nn_archive_path,
+        native_parsers=native_parsers,
+    )
 
     time.sleep(10)
 

@@ -8,7 +8,8 @@ The broad model suite uses `HostParsingNeuralNetwork` to run models with parser 
 `hubai-sdk` selects public models from `HUBAI_TEAM_SLUG` with available NN archive
 exports for the requested platform. Set the team to `luxonis` for official models.
 Each variant uses its newest available export, pinned by hash. Release lists and
-`-p` narrow this selection; explicit `-m` requests bypass discovery.
+`-p` narrow this selection; explicit `-m` requests bypass discovery. `-p` cannot
+be combined with `-m` or `-nn`.
 
 Zoo archives are downloaded without caching through `getModelFromZoo()` and
 validated before opening a device. Preparation and pipeline execution each have

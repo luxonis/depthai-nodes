@@ -77,7 +77,7 @@ def get_models_by_platform(
             for slug, instance in sorted(latest.items()):
                 if parser:
                     config = client.instances.get_config(instance.id)
-                    if parser not in {head.parser for head in config.model.heads}:
+                    if parser not in {head.parser for head in config.model.heads or []}:
                         continue
                 # Pin the selected export so preparation cannot resolve another version.
                 selected[platform].append(f"{team}/{slug}:{instance.hash}")

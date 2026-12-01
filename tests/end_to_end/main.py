@@ -50,6 +50,10 @@ def main():
     )
 
     args = arg_parser.parse_args()
+    if args.parser and (args.model or args.nn_archive_path):
+        arg_parser.error(
+            "-p cannot be combined with -m or -nn; it filters Zoo discovery"
+        )
     nn_archive_path = args.nn_archive_path  # it is a list of paths
     model = args.model
     run_all = args.all
@@ -75,7 +79,7 @@ def main():
         f"RVC platform: {'RVC2 & RVC4' if rvc_platform == 'both' else rvc_platform}"
     )
 
-    if run_all or parser:
+    if run_all:
         platforms = (
             ["RVC2", "RVC4"] if rvc_platform == "both" else [rvc_platform.upper()]
         )
