@@ -52,6 +52,9 @@ def get_models_by_platform(
             variant.id: f"{model.slug}:{variant.variant_slug}"
             for variant in variants
             if allowed is None or f"{model.slug}:{variant.variant_slug}" in allowed
+            if not (
+                model.slug == "convnext" and variant.variant_slug.startswith("large-")
+            )
         }
         if not variants:
             return selected

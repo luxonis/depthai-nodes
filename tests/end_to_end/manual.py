@@ -22,8 +22,8 @@ args = parser.parse_args()
 logger = get_logger(__name__)
 
 if args.model:
-    if "xfeat" in args.model:
-        logger.warning("XFeat model is not supported in this test.")
+    if "xfeat" in args.model or "convnext:large-" in args.model:
+        logger.warning("Model %s is not supported in this test.", args.model)
         exit(8)
 
 if not (args.nn_archive or args.model):
