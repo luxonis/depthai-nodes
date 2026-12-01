@@ -318,6 +318,7 @@ from .base_threaded_host_node import BaseThreadedHostNode
 from .box_detector import BoxDetector
 from .box_dimensioner import BoxDimensioner
 from .box_measurer import BoxMeasurer
+from .camera_movement_detector import CameraMovementConfig, CameraMovementDetector
 from .coordinates_mapper import CoordinatesMapper
 from .extended_neural_network import ExtendedNeuralNetwork
 from .frame_cropper import FrameCropper
@@ -414,4 +415,6 @@ __all__ = [
     "PlaneCalibrationConfig",
     "AutoSupportPlane",
     "AutoSupportPlaneConfig",
+    "CameraMovementConfig",
+    "CameraMovementDetector",
 ]
