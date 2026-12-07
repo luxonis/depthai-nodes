@@ -1,3 +1,5 @@
+from typing import cast
+
 import depthai as dai
 
 from depthai_nodes.node.base_threaded_host_node import BaseThreadedHostNode
@@ -83,6 +85,7 @@ class ExtendedNeuralNetwork(BaseThreadedHostNode):
         if self._has_camera_node_as_input:
             return self._nn.out
         else:
+            assert self._coordinates_mapper is not None
             return self._coordinates_mapper.out
 
     @property
@@ -93,6 +96,7 @@ class ExtendedNeuralNetwork(BaseThreadedHostNode):
         if self._has_camera_node_as_input:
             return self._nn.outputs
         else:
+            assert self._coordinates_mapper is not None
             return self._coordinates_mapper.out
 
     @property
@@ -122,7 +126,7 @@ class ExtendedNeuralNetwork(BaseThreadedHostNode):
 
         Raises:
             ValueError: If ``nnSource`` is not an archive, model description, or Model
-                Zoo slug.
+                Zoo slug, or the archive has no image input dimensions.
         """
 
         if isinstance(nnSource, str):
@@ -139,6 +143,8 @@ class ExtendedNeuralNetwork(BaseThreadedHostNode):
             )
         nn_w = nn_archive.getInputWidth()
         nn_h = nn_archive.getInputHeight()
+        if nn_w is None or nn_h is None:
+            raise ValueError("NN archive must define an image input width and height")
         if isinstance(inputImage, dai.node.Camera):
             image_out = inputImage.requestOutput(
                 size=(nn_w, nn_h),
@@ -170,7 +176,7 @@ class ExtendedNeuralNetwork(BaseThreadedHostNode):
                 self.getParentPipeline()
                 .create(CoordinatesMapper)
                 .build(
-                    toTransformationInput=inputImage,
+                    toTransformationInput=cast(dai.Node.Output, inputImage),
                     fromTransformationInput=nn_output,
                 )
             )

@@ -1,8 +1,11 @@
+from typing import cast
+
 import depthai as dai
 
 from depthai_nodes.message import Collection, GatheredData
 from depthai_nodes.node.base_threaded_host_node import BaseThreadedHostNode
 from depthai_nodes.node.utils.message_remapping import remap_message
+from depthai_nodes.node.utils.util_constants import _RemappableMessage
 
 
 class CoordinatesMapper(BaseThreadedHostNode):
@@ -112,12 +115,12 @@ except Exception as e:
             self.out.send(remapped_message)
 
     def _extract_transformation(
-        self, to_transformation_msg: dai.ImgFrame
+        self, to_transformation_msg: dai.ADatatype
     ) -> dai.ImgTransformation:
         try:
-            to_transformation: dai.ImgTransformation = (
-                to_transformation_msg.getTransformation()
-            )
+            to_transformation = cast(
+                dai.Transformable, to_transformation_msg
+            ).getTransformation()
         except Exception as e:
             raise RuntimeError(
                 "Could not get transformation from `to_transformation_msg` message. Message doesn't have the `getTransformation()` method."
@@ -128,7 +131,9 @@ except Exception as e:
             )
         return to_transformation
 
-    def _remap_message(self, msg: dai.Buffer, to_transformation: dai.ImgTransformation):
+    def _remap_message(
+        self, msg: dai.ADatatype, to_transformation: dai.ImgTransformation
+    ) -> dai.ADatatype:
         if isinstance(msg, dai.MessageGroup):
             new_msg_group = dai.MessageGroup()
             for name in msg.getMessageNames():
@@ -164,20 +169,21 @@ except Exception as e:
             new_collection.setSequenceNum(msg.getSequenceNum())
             new_collection.setTimestampDevice(msg.getTimestampDevice())
             return new_collection
-        from_transformation = msg.getTransformation()
+        msg = cast(dai.Buffer, msg)
+        from_transformation = cast(dai.Transformable, msg).getTransformation()
         if from_transformation is None:
             return msg
 
         try:
             remapped_msg = remap_message(
-                message=msg,
+                message=cast(_RemappableMessage, msg),
                 from_transformation=from_transformation,
                 to_transformation=to_transformation,
             )
         except TypeError as e:
             self._logger.error(e)
             remapped_msg = msg
-        remapped_msg.setTransformation(to_transformation)
+        cast(dai.Transformable, remapped_msg).setTransformation(to_transformation)
         remapped_msg.setTimestamp(msg.getTimestamp())
         remapped_msg.setSequenceNum(msg.getSequenceNum())
         remapped_msg.setTimestampDevice(msg.getTimestampDevice())

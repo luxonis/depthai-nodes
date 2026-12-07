@@ -466,7 +466,7 @@ def decode_yolo26(
 def decode_yolo_output(
     yolo_outputs: list[np.ndarray],
     strides: list[int],
-    anchors: np.ndarray | None = None,
+    anchors: np.ndarray | list[np.ndarray | None] | None = None,
     kpts: list[np.ndarray] | None = None,
     conf_thres: float = 0.5,
     iou_thres: float = 0.45,
@@ -554,7 +554,7 @@ def compute_yolo_detections(
     n_classes: int,
     iou_threshold: float,
     max_det: int,
-    anchors: np.ndarray | None,
+    anchors: np.ndarray | list[list[list[float]]] | None,
     n_keypoints: int,
     label_names: list[str] | None,
     keypoint_label_names: list[str] | None,
@@ -568,7 +568,7 @@ def compute_yolo_detections(
     v26_mask_coeffs: np.ndarray | None = None,
     v26_protos: np.ndarray | None = None,
     v26_pose_kpts: np.ndarray | None = None,
-) -> dict[str, np.ndarray | list[str] | int | None]:
+) -> dict[str, np.ndarray | list[str] | list[tuple[int, int]] | int | None]:
     """Decode YOLO detection, pose, or segmentation tensors.
 
     Args:
@@ -685,6 +685,8 @@ def compute_yolo_detections(
             )
 
         if mode == kpts_mode:
+            if kpts_outputs is None:
+                raise ValueError("Keypoint tensors are required for YOLO pose parsing.")
             num_keypoints_check = kpts_outputs[0].shape[1] // 3
             if num_keypoints_check != n_keypoints:
                 raise ValueError(
@@ -740,12 +742,20 @@ def compute_yolo_detections(
 
         if mode == kpts_mode:
             if subtype == YOLOSubtype.V26:
+                if v26_pose_kpts is None:
+                    raise ValueError(
+                        "Keypoint tensors are required for YOLO26 pose parsing."
+                    )
                 kpts = parse_kpts(v26_pose_kpts[i], n_keypoints, input_shape)
             else:
                 kpts = parse_kpts(other, n_keypoints, input_shape)
             additional_output.append(kpts)
         elif mode == seg_mode:
             if subtype == YOLOSubtype.V26:
+                if v26_seg_mask_coeffs is None or v26_seg_protos is None:
+                    raise ValueError(
+                        "Mask coefficients and prototypes are required for YOLO26 segmentation."
+                    )
                 mask_coeff = v26_seg_mask_coeffs[i]
                 mask = process_single_mask(
                     v26_seg_protos,
@@ -755,6 +765,14 @@ def compute_yolo_detections(
                     input_shape,
                 )
             else:
+                if (
+                    masks_outputs_values is None
+                    or protos_output is None
+                    or protos_len is None
+                ):
+                    raise ValueError(
+                        "Mask coefficients and prototypes are required for YOLO segmentation."
+                    )
                 seg_coeff = other.astype(int)
                 hi, ai, xi, yi = seg_coeff
                 mask_coeff = masks_outputs_values[hi][
@@ -767,6 +785,7 @@ def compute_yolo_detections(
                     bbox,
                     input_shape,
                 )
+            assert final_mask is not None
             final_mask[mask > 0] = i
 
     bboxes = np.array(bboxes)

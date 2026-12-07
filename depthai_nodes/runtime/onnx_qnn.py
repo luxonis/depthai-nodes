@@ -9,6 +9,7 @@ from pathlib import Path
 
 from depthai_nodes.logging import get_logger
 
+# ONNX/QNN packages are provided by the OAK4 runtime image, not the host extras.
 _EP_NAME = "QNNExecutionProvider"
 _registered = False
 logger = get_logger(__name__)
@@ -53,7 +54,7 @@ def onnx_qnn_session(
     Returns:
         onnxruntime.InferenceSession
     """
-    import onnxruntime as ort
+    import onnxruntime as ort  # pyright: ignore[reportMissingImports]
 
     model_path = Path(model_path)
     if not model_path.is_file():
@@ -80,7 +81,7 @@ def onnx_qnn_session(
             str(model_path), so, providers=["CPUExecutionProvider"]
         )
 
-    import onnxruntime_qnn
+    import onnxruntime_qnn  # pyright: ignore[reportMissingImports]
 
     opts = {
         "backend_path": onnxruntime_qnn.get_qnn_htp_path(),
@@ -113,7 +114,7 @@ def _qnn_ep_devices(ort, device_wait_s):
     """Register the plugin EP and return its devices and an error reason."""
     global _registered
     try:
-        import onnxruntime_qnn
+        import onnxruntime_qnn  # pyright: ignore[reportMissingImports]
     except ImportError:
         return [], (
             "onnxruntime_qnn is not installed (use the onnxruntime variant "
@@ -146,8 +147,8 @@ def _qnn_ep_devices(ort, device_wait_s):
 
 def _context_cache_path(model_path, opts):
     """Return the deterministic EPContext cache path for a model and options."""
-    import onnxruntime as ort
-    import onnxruntime_qnn
+    import onnxruntime as ort  # pyright: ignore[reportMissingImports]
+    import onnxruntime_qnn  # pyright: ignore[reportMissingImports]
 
     stat = model_path.stat()
     key = "|".join(

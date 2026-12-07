@@ -64,6 +64,8 @@ class Tiling(BaseThreadedHostNode):
     @property
     def tileCount(self) -> int:
         """Return the number of tiles in the current configuration."""
+        if self._tiling_cfg is None:
+            raise RuntimeError("Tiling was not built yet. Call `build()` first.")
         return self._tiling_cfg.gridSize[0] * self._tiling_cfg.gridSize[1] + int(
             self._tiling_cfg.globalDetection
         )
@@ -75,6 +77,8 @@ class Tiling(BaseThreadedHostNode):
         Requires ``build()`` first. Includes the full canvas first when global
         detection is enabled, followed by the computed cell or group rectangles.
         """
+        if self._tiling_cfg is None:
+            raise RuntimeError("Tiling was not built yet. Call `build()` first.")
         return self._computeTilePositions(tiling_cfg=self._tiling_cfg)
 
     def updateTilingConfig(
@@ -184,6 +188,8 @@ class Tiling(BaseThreadedHostNode):
         self._process_tiling_config()
 
     def _process_tiling_config(self) -> None:
+        if self._tiling_cfg is None:
+            raise RuntimeError("Tiling was not built yet. Call `build()` first.")
         tile_positions = self._computeTilePositions(tiling_cfg=self._tiling_cfg)
         crop_configs = self._generateManipConfigs(
             tile_positions=tile_positions,

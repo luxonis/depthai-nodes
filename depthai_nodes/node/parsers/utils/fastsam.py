@@ -29,25 +29,26 @@ def box_prompt(
     Returns:
         The modified masks
     """
+    box = list(bbox)
     if masks is not None:
-        assert bbox[2] != 0 and bbox[3] != 0
+        assert box[2] != 0 and box[3] != 0
         target_height, target_width = orig_shape
         h, w = masks.shape[1:3]
         if h != target_height or w != target_width:
-            bbox = [
-                int(bbox[0] * w / target_width),
-                int(bbox[1] * h / target_height),
-                int(bbox[2] * w / target_width),
-                int(bbox[3] * h / target_height),
+            box = [
+                int(box[0] * w / target_width),
+                int(box[1] * h / target_height),
+                int(box[2] * w / target_width),
+                int(box[3] * h / target_height),
             ]
-        bbox[0] = max(round(bbox[0]), 0)
-        bbox[1] = max(round(bbox[1]), 0)
-        bbox[2] = min(round(bbox[2]), w)
-        bbox[3] = min(round(bbox[3]), h)
+        box[0] = max(round(box[0]), 0)
+        box[1] = max(round(box[1]), 0)
+        box[2] = min(round(box[2]), w)
+        box[3] = min(round(box[3]), h)
 
-        bbox_area = (bbox[3] - bbox[1]) * (bbox[2] - bbox[0])
+        bbox_area = (box[3] - box[1]) * (box[2] - box[0])
 
-        masks_area = np.sum(masks[:, bbox[1] : bbox[3], bbox[0] : bbox[2]], axis=(1, 2))
+        masks_area = np.sum(masks[:, box[1] : box[3], box[0] : box[2]], axis=(1, 2))
         orig_masks_area = np.sum(masks, axis=(1, 2))
 
         union = bbox_area + orig_masks_area - masks_area
@@ -116,17 +117,17 @@ def point_prompt(
         The modified masks
     """
     if masks is not None:
-        masks = format_results(bboxes, masks, 0)
+        annotations = format_results(bboxes, masks, 0)
         target_height, target_width = orig_shape
-        h = masks[0]["segmentation"].shape[0]
-        w = masks[0]["segmentation"].shape[1]
+        h = annotations[0]["segmentation"].shape[0]
+        w = annotations[0]["segmentation"].shape[1]
         if h != target_height or w != target_width:
             points = [
-                [int(point[0] * w / target_width), int(point[1] * h / target_height)]
+                (int(point[0] * w / target_width), int(point[1] * h / target_height))
                 for point in points
             ]
         onemask = np.zeros((h, w))
-        for annotation in masks:
+        for annotation in annotations:
             mask = (
                 annotation["segmentation"]
                 if isinstance(annotation, dict)
@@ -460,15 +461,21 @@ def compute_fastsam_mask(
         )
 
         if prompt == "bbox":
+            if bbox is None:
+                raise ValueError("A bounding box is required for the bbox prompt.")
             results_masks = box_prompt(
                 results_masks, bbox=bbox, orig_shape=input_shape[::-1]
             )
         elif prompt == "point":
+            if points is None or point_label is None:
+                raise ValueError(
+                    "A point and point label are required for the point prompt."
+                )
             results_masks = point_prompt(
                 results_bboxes,
                 results_masks,
-                points=points,
-                pointlabel=point_label,
+                points=[points],
+                pointlabel=[point_label],
                 orig_shape=input_shape[::-1],
             )
 

@@ -21,6 +21,22 @@ Pre-commit runs linting and formatting checks on each commit. Some hooks modify 
 pre-commit run --all-files
 ```
 
+## Type checking
+
+Pyright checks `depthai_nodes` in basic mode, targeting Python 3.10, the minimum
+supported version. The CI type-check job runs on Python 3.12 and fails on errors
+or warnings. Reproduce it in your activated development environment:
+
+```bash
+python -m pip install -e ".[dev,box-measurement,measure-anything]"
+python -m pyright --warnings
+```
+
+Keep type annotations consistent with runtime behavior. At SDK boundaries, narrow
+message types or use a precise cast when the pipeline guarantees the concrete type.
+Only use diagnostic-specific ignores for verified upstream typing limitations,
+with a comment explaining the limitation. Do not disable checks project-wide.
+
 ## Developing parsers
 
 Before adding a parser, check whether an existing parser supports the model or can be extended to support it. Follow the structure and naming conventions in [existing parsers](depthai_nodes/node/parsers).

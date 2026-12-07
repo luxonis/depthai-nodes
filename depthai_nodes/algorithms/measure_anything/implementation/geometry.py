@@ -1,6 +1,7 @@
 """Foreground segmentation and support-plane cuboid fitting in millimeters."""
 
 from math import ceil
+from typing import cast
 
 import cv2
 import numpy as np
@@ -78,8 +79,9 @@ def _cluster_voxels(
     weights = np.ones(size, dtype=np.int32)
     for start in range(0, size, batch_size):
         batch = nodes[start : start + batch_size]
-        neighbors = tree.query_ball_point(
-            centroids[batch], radius_mm, return_sorted=False
+        neighbors = cast(
+            NDArray[np.object_],
+            tree.query_ball_point(centroids[batch], radius_mm, return_sorted=False),
         )
         rows = np.repeat(batch, list(map(len, neighbors)))
         columns = np.concatenate(neighbors, dtype=np.int32)
@@ -94,7 +96,10 @@ def _cluster_voxels(
             np.concatenate((left[distinct], right[distinct])),
             return_inverse=True,
         )
-        count, labels = _components(*np.split(endpoints, 2), len(representatives))
+        left_endpoints, right_endpoints = np.split(endpoints, 2)
+        count, labels = _components(
+            left_endpoints, right_endpoints, len(representatives)
+        )
         sizes = weights[representatives]
         largest = np.zeros(count, dtype=np.int32)
         np.maximum.at(largest, labels, sizes)

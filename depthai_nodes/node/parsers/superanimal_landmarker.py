@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, cast
 
 import depthai as dai
 import numpy as np
@@ -88,8 +88,8 @@ class SuperAnimalParser(KeypointParser):
         self._logger.debug("SuperAnimalParser run started")
         while self.isRunning():
             try:
-                output: dai.NNData = self.input.get()
-            except dai.MessageQueue.QueueException:
+                output: dai.NNData = cast(dai.NNData, self.input.get())
+            except dai.MessageQueue.QueueException:  # pyright: ignore[reportGeneralTypeIssues]  # SDK stub omits Exception base.
                 break  # Pipeline was stopped
 
             heatmaps = self.extract(output)
@@ -119,9 +119,9 @@ class SuperAnimalParser(KeypointParser):
                 f"Expected 1 output layer, got {len(layers)} layers. Please provide the output_layer_name."
             )
 
-        return output.getTensor(self.output_layer_name, dequantize=True).astype(
-            np.float32
-        )
+        return cast(
+            np.ndarray, output.getTensor(self.output_layer_name, dequantize=True)
+        ).astype(np.float32)
 
     @staticmethod
     def compute(

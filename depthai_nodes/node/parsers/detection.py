@@ -1,3 +1,5 @@
+from typing import cast
+
 import depthai as dai
 import numpy as np
 
@@ -123,8 +125,8 @@ class DetectionParser(BaseParser):
         self._logger.debug("DetectionParser run started")
         while self.isRunning():
             try:
-                output: dai.NNData = self.input.get()
-            except dai.MessageQueue.QueueException:
+                output: dai.NNData = cast(dai.NNData, self.input.get())
+            except dai.MessageQueue.QueueException:  # pyright: ignore[reportGeneralTypeIssues]  # SDK stub omits Exception base.
                 break  # Pipeline was stopped
 
             bboxes, scores = self.extract(output)
@@ -163,7 +165,9 @@ class DetectionParser(BaseParser):
         scores = None
 
         for layer in layers:
-            tensor = np.asarray(output.getTensor(layer, dequantize=True))
+            tensor = np.asarray(
+                cast(np.ndarray, output.getTensor(layer, dequantize=True))
+            )
             if tensor.shape[-1] == 4 and tensor.ndim != 1:
                 bboxes = tensor
             else:

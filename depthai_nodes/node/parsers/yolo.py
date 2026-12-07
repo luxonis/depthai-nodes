@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, cast
 
 import depthai as dai
 import numpy as np
@@ -458,8 +458,8 @@ class YOLOExtendedParser(BaseParser):
         self._logger.debug("YOLOExtendedParser run started")
         while self.isRunning():
             try:
-                output: dai.NNData = self.input.get()
-            except dai.MessageQueue.QueueException:
+                output: dai.NNData = cast(dai.NNData, self.input.get())
+            except dai.MessageQueue.QueueException:  # pyright: ignore[reportGeneralTypeIssues]  # SDK stub omits Exception base.
                 break  # Pipeline was stopped, no more data
             extracted = self.extract(output)
             payload = self.compute(extracted)
@@ -495,30 +495,35 @@ class YOLOExtendedParser(BaseParser):
         if self.subtype == YOLOSubtype.V26:
             if any("output_masks" in name for name in layer_names):
                 outputs_values = [
-                    output.getTensor("output_yolo26", dequantize=True).astype(
-                        np.float32
-                    )
+                    cast(
+                        np.ndarray, output.getTensor("output_yolo26", dequantize=True)
+                    ).astype(np.float32)
                 ]
-                v26_mask_coeffs = output.getTensor(
-                    "output_masks", dequantize=True
+                v26_mask_coeffs = cast(
+                    np.ndarray, output.getTensor("output_masks", dequantize=True)
                 ).astype(np.float32)
-                v26_protos = output.getTensor(
-                    self._protos_layer_name,
-                    dequantize=True,
-                    storageOrder=dai.TensorInfo.StorageOrder.NCHW,
+                v26_protos = cast(
+                    np.ndarray,
+                    output.getTensor(
+                        self._protos_layer_name,
+                        dequantize=True,
+                        storageOrder=dai.TensorInfo.StorageOrder.NCHW,
+                    ),
                 ).astype(np.float32)[0]
             elif any("kpt_output" in name for name in layer_names):
                 outputs_values = [
-                    output.getTensor("output_yolo26", dequantize=True).astype(
-                        np.float32
-                    )
+                    cast(
+                        np.ndarray, output.getTensor("output_yolo26", dequantize=True)
+                    ).astype(np.float32)
                 ]
-                v26_pose_kpts = output.getTensor("kpt_output", dequantize=True).astype(
-                    np.float32
-                )
+                v26_pose_kpts = cast(
+                    np.ndarray, output.getTensor("kpt_output", dequantize=True)
+                ).astype(np.float32)
             else:
                 outputs_values = [
-                    output.getTensor(o, dequantize=True).astype(np.float32)
+                    cast(np.ndarray, output.getTensor(o, dequantize=True)).astype(
+                        np.float32
+                    )
                     for o in list(layer_names)
                 ]
         else:
@@ -544,7 +549,9 @@ class YOLOExtendedParser(BaseParser):
                     [name for name in layer_names if "kpt_output" in name]
                 )
                 kpts_outputs = [
-                    output.getTensor(o, dequantize=True).astype(np.float32)
+                    cast(np.ndarray, output.getTensor(o, dequantize=True)).astype(
+                        np.float32
+                    )
                     for o in kpts_output_names
                 ]
             elif (
@@ -706,13 +713,16 @@ class YOLOExtendedParser(BaseParser):
         authoritative; only infer a replacement layout when exactly one non-batch axis
         matches the configured channel count.
         """
-        tensor = output.getTensor(
-            name, dequantize=True, storageOrder=dai.TensorInfo.StorageOrder.NCHW
+        tensor = cast(
+            np.ndarray,
+            output.getTensor(
+                name, dequantize=True, storageOrder=dai.TensorInfo.StorageOrder.NCHW
+            ),
         )
         if tensor.ndim == 4 and tensor.shape[1] == expected_channels:
             return tensor.astype(np.float32)
 
-        raw = output.getTensor(name, dequantize=True)
+        raw = cast(np.ndarray, output.getTensor(name, dequantize=True))
         if raw.ndim == 4:
             channel_axes = [
                 axis for axis in (1, 2, 3) if raw.shape[axis] == expected_channels

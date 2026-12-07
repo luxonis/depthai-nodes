@@ -1,3 +1,5 @@
+from typing import cast
+
 import cv2
 import depthai as dai
 import numpy as np
@@ -53,23 +55,27 @@ def remap_message(
             f"Cannot remap message. Unsupported message type: {type(message)}"
         )
 
-    if message.getTransformation() is None:
+    source = message.getTransformation()
+    if source is None:
         if from_transformation is None:
             return message
         message.setTransformation(from_transformation)
-    source = message.getTransformation()
-    remapped = message.transformTo(to_transformation)
+        source = from_transformation
+    remapped = cast(GMessage, message.transformTo(to_transformation))
     # Native transformTo copies may share pixel storage with the source. Detach
     # before writing a differently sized array to preserve the original buffer.
     if isinstance(message, dai.beta.Map2D):
+        assert isinstance(remapped, dai.beta.Map2D)
         remapped = copy_message(remapped)
         remapped.setMap(_remap_pixels(message.getMap(), source, to_transformation))
     elif isinstance(message, dai.SegmentationMask):
+        assert isinstance(remapped, dai.SegmentationMask)
         remapped = copy_message(remapped)
         remapped.setCvMask(
             _remap_pixels(message.getCvMask(), source, to_transformation)
         )
     elif isinstance(message, dai.ImgDetections):
+        assert isinstance(remapped, dai.ImgDetections)
         mask = message.getCvSegmentationMask()
         if mask is not None and mask.size > 0:
             remapped = copy_message(remapped)
@@ -111,5 +117,5 @@ def _remap_pixels(
         target.getSize(),
         flags=cv2.INTER_NEAREST,
         borderMode=cv2.BORDER_CONSTANT,
-        borderValue=border_value,
+        borderValue=(border_value,),
     )

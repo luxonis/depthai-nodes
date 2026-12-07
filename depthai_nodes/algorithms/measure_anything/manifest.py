@@ -261,7 +261,8 @@ def _validate(root: Path, manifest: dict, *, check_bindings: bool = True) -> dic
         html,
         re.DOTALL,
     )
-    _require(match is not None, "Missing visualization evidence")
+    if match is None:
+        raise ValueError("Missing visualization evidence")
     displayed = json.loads(match[1])
     _require(
         displayed["public_export"]["schema_version"] == "public-evidence-export/1"

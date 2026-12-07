@@ -36,7 +36,7 @@ class Collection(dai.Buffer, Generic[T]):
         """
         super().__init__()
         self._item_cls: type[T] | None = type(items[0]) if items else None
-        self.items: list[T] = items
+        self.items = items
 
     @property
     def item_cls(self) -> type[T] | None:
@@ -110,7 +110,7 @@ class Collection(dai.Buffer, Generic[T]):
         """
         self.items = [*self._items, *items]
 
-    def copy(self) -> Collection:
+    def copy(self) -> Collection[T]:
         """Copy items and preserve container buffer metadata.
 
         Returns:

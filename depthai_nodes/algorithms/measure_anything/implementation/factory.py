@@ -1,4 +1,5 @@
 """Fast-baseline rules with coarse-to-fine point sampling and NumPy reductions."""
+
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 from inspect import signature
@@ -8,7 +9,7 @@ import numpy as np
 from .components import Components
 from .geometry import detect, measure
 from .numpy_ops import threshold_heights
-from .scene import CandidateResult, PointCloud, Scene, Segment
+from .scene import CandidateDecision, CandidateResult, PointCloud, Scene, Segment
 from .visibility import Visibility
 
 
@@ -105,7 +106,7 @@ def create_components(configuration: dict) -> Components:
             segments = detect(scene, heights=heights, **detection)
             visibility.prepare(scene, segments, pool=projection_pool)
             if parallel and len(segments) > 1:
-                decisions = list(
+                decisions: list[CandidateDecision] = list(
                     projection_pool.map(
                         partial(visibility.validate_candidate, scene), segments
                     )
@@ -129,7 +130,7 @@ def create_components(configuration: dict) -> Components:
             for segment, decision in zip(segments, decisions)
         ]
 
-    trace = {"last_strides": ()}
+    trace: dict[str, tuple[int, ...]] = {"last_strides": ()}
 
     def find_candidates(scene: Scene) -> list[CandidateResult]:
         if len(scene.cloud.xyz_mm) > np.iinfo(np.int32).max + 1:

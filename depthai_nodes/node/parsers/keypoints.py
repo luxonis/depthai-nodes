@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, cast
 
 import depthai as dai
 import numpy as np
@@ -38,10 +38,10 @@ class KeypointParser(BaseParser):
         self,
         output_layer_name: str = "",
         scale_factor: float = 1.0,
-        n_keypoints: int = None,
-        score_threshold: float = None,
+        n_keypoints: int | None = None,
+        score_threshold: float | None = None,
         label_names: list[str] | None = None,
-        edges: list[list[int]] | None = None,
+        edges: list[tuple[int, int]] | None = None,
     ) -> None:
         """Initializes the parser node.
 
@@ -61,7 +61,7 @@ class KeypointParser(BaseParser):
         self.n_keypoints = n_keypoints
         self.score_threshold = score_threshold
         self.label_names = label_names
-        self.edges = edges
+        self.edges: list[tuple[int, int]] | None = edges
         self._logger.debug(
             f"KeypointParser initialized with output_layer_name='{output_layer_name}', scale_factor={scale_factor}, n_keypoints={n_keypoints}, score_threshold={score_threshold}, label_names={label_names}, edges={edges}"
         )
@@ -200,8 +200,8 @@ class KeypointParser(BaseParser):
 
         while self.isRunning():
             try:
-                output: dai.NNData = self.input.get()
-            except dai.MessageQueue.QueueException:
+                output: dai.NNData = cast(dai.NNData, self.input.get())
+            except dai.MessageQueue.QueueException:  # pyright: ignore[reportGeneralTypeIssues]  # SDK stub omits Exception base.
                 break  # Pipeline was stopped
 
             keypoints = self.extract(output)
@@ -235,9 +235,9 @@ class KeypointParser(BaseParser):
                 f"Expected 1 output layer, got {len(layers)} layers. Please provide the output_layer_name."
             )
 
-        return output.getTensor(self.output_layer_name, dequantize=True).astype(
-            np.float32
-        )
+        return cast(
+            np.ndarray, output.getTensor(self.output_layer_name, dequantize=True)
+        ).astype(np.float32)
 
     @staticmethod
     def compute(

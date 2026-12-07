@@ -11,6 +11,19 @@ def pipeline():
     return PipelineMock()
 
 
+def test_network_access_after_cleanup(pipeline: PipelineMock):
+    pnn = pipeline.create(ParsingNeuralNetwork)
+    network = pnn._nn
+    network.getNumInferenceThreads = lambda: 3
+    assert pnn.getNumInferenceThreads() == 3
+
+    pnn.cleanup()
+
+    assert network not in pipeline.getAllNodes()
+    with pytest.raises(RuntimeError, match="cleaned up"):
+        pnn.getNumInferenceThreads()
+
+
 def validate(pnn: ParsingNeuralNetwork, nn_archive: dai.NNArchive):
     num_heads = len(nn_archive.getConfig().model.heads)
 

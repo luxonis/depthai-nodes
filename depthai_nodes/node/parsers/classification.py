@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, cast
 
 import depthai as dai
 import numpy as np
@@ -33,7 +33,7 @@ class ClassificationParser(BaseParser):
     def __init__(
         self,
         output_layer_name: str = "",
-        classes: list[str] = None,
+        classes: list[str] | None = None,
         is_softmax: bool = True,
     ) -> None:
         """Initializes the parser node.
@@ -131,8 +131,8 @@ class ClassificationParser(BaseParser):
         self._logger.debug("ClassificationParser run started")
         while self.isRunning():
             try:
-                output: dai.NNData = self.input.get()
-            except dai.MessageQueue.QueueException:
+                output: dai.NNData = cast(dai.NNData, self.input.get())
+            except dai.MessageQueue.QueueException:  # pyright: ignore[reportGeneralTypeIssues]  # SDK stub omits Exception base.
                 break
 
             scores = self.extract(output)
@@ -163,7 +163,9 @@ class ClassificationParser(BaseParser):
                 f"Expected 1 output layer, got {len(layers)} layers. Please provide the output_layer_name."
             )
 
-        scores = output.getTensor(self.output_layer_name, dequantize=True).flatten()
+        scores = cast(
+            np.ndarray, output.getTensor(self.output_layer_name, dequantize=True)
+        ).flatten()
 
         if len(scores) != self.n_classes and self.n_classes != 0:
             raise ValueError(

@@ -1,6 +1,7 @@
 """One frozen detection and visibility call per calibrated source scene."""
 
 from datetime import timedelta
+from typing import cast
 
 import depthai as dai
 import numpy as np
@@ -180,7 +181,7 @@ class MeasureAnythingDetector(dai.node.ThreadedHostNode):
         self._config = config
         return self
 
-    def _update_config(self, config: MeasureAnythingDetectorConfig) -> None:
+    def _update_config(self, config: dai.ADatatype) -> None:
         if not isinstance(config, MeasureAnythingDetectorConfig):
             self.warn("Ignoring config input: expected MeasureAnythingDetectorConfig")
             return
@@ -207,21 +208,19 @@ class MeasureAnythingDetector(dai.node.ThreadedHostNode):
             return
         supportPlane = None
         frame = "unknown"
-        sources = tuple(
-            _source_timing(streamName, message)
-            for streamName, message in (
-                ("pointCloud", pointCloud),
-                ("color", color),
-                ("left", left),
-                ("right", right),
-            )
+        sources = (
+            _source_timing("pointCloud", pointCloud),
+            _source_timing("color", color),
+            _source_timing("left", left),
+            _source_timing("right", right),
         )
         try:
             if not isinstance(pointCloud, dai.PointCloudData):
                 raise SceneInputError("invalid_point_cloud")
-            if any(
-                not isinstance(imgFrame, dai.ImgFrame)
-                for imgFrame in (color, left, right)
+            if (
+                not isinstance(color, dai.ImgFrame)
+                or not isinstance(left, dai.ImgFrame)
+                or not isinstance(right, dai.ImgFrame)
             ):
                 raise SceneInputError("invalid_source_image")
             if not self._resolutionsChecked:
@@ -299,13 +298,13 @@ class MeasureAnythingDetector(dai.node.ThreadedHostNode):
     def run(self) -> None:
         """Receive synchronized scenes and apply an available configuration update."""
         while self.isRunning():
-            group = self._sceneInput.get()
+            group = cast(dai.MessageGroup, self._sceneInput.get())
             config = self.inputConfig.tryGet()
             if config is not None:
                 self._update_config(config)
             self.process(
-                group["pointCloud"],
-                group["color"],
-                group["left"],
-                group["right"],
+                cast(dai.Buffer, group["pointCloud"]),
+                cast(dai.Buffer, group["color"]),
+                cast(dai.Buffer, group["left"]),
+                cast(dai.Buffer, group["right"]),
             )

@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, cast
 
 import depthai as dai
 import numpy as np
@@ -194,8 +194,8 @@ class RFDETRParser(BaseParser):
 
         while self.isRunning():
             try:
-                output: dai.NNData = self.input.get()
-            except dai.MessageQueue.QueueException:
+                output: dai.NNData = cast(dai.NNData, self.input.get())
+            except dai.MessageQueue.QueueException:  # pyright: ignore[reportGeneralTypeIssues]  # SDK stub omits Exception base.
                 break  # Pipeline was stopped
 
             boxes_tensor, logits_tensor, masks_tensor = self.extract(output)
@@ -236,17 +236,17 @@ class RFDETRParser(BaseParser):
                 f"(boxes, logits, optional masks), got {len(layer_names)} layers."
             )
 
-        boxes_tensor = output.getTensor(layer_names[0], dequantize=True).astype(
-            np.float32
-        )
-        logits_tensor = output.getTensor(layer_names[1], dequantize=True).astype(
-            np.float32
-        )
+        boxes_tensor = cast(
+            np.ndarray, output.getTensor(layer_names[0], dequantize=True)
+        ).astype(np.float32)
+        logits_tensor = cast(
+            np.ndarray, output.getTensor(layer_names[1], dequantize=True)
+        ).astype(np.float32)
         masks_tensor = None
         if len(layer_names) == 3:
-            masks_tensor = output.getTensor(layer_names[2], dequantize=True).astype(
-                np.float32
-            )
+            masks_tensor = cast(
+                np.ndarray, output.getTensor(layer_names[2], dequantize=True)
+            ).astype(np.float32)
         return boxes_tensor, logits_tensor, masks_tensor
 
     def compute(

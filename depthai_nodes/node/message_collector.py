@@ -1,6 +1,7 @@
 from typing import (
     Generic,
     TypeVar,
+    cast,
 )
 
 import depthai as dai
@@ -90,12 +91,12 @@ class MessageCollector(dai.node.ThreadedHostNode, Generic[TCollected]):
             raise ValueError(
                 "Camera FPS not set. Call build() before starting the pipeline."
             )
-        msg: TCollected = self._data_input.get()  # noqa
+        msg = cast(TCollected, self._data_input.get())
         current_msg_ts = self._get_total_seconds_ts(msg)
         collected = [msg]
         last_collected_msg = msg
         while self.isRunning():
-            msg: TCollected = self._data_input.get()  # noqa
+            msg = cast(TCollected, self._data_input.get())
             msg_ts = self._get_total_seconds_ts(msg)
             if self._timestamps_in_tolerance(msg_ts, current_msg_ts):
                 collected.append(msg)
@@ -123,5 +124,6 @@ class MessageCollector(dai.node.ThreadedHostNode, Generic[TCollected]):
         return buffer_like.getTimestamp().total_seconds()
 
     def _timestamps_in_tolerance(self, timestamp1: float, timestamp2: float) -> bool:
+        assert self._camera_fps is not None
         difference = abs(timestamp1 - timestamp2)
         return difference < (1 / self._camera_fps / 2)

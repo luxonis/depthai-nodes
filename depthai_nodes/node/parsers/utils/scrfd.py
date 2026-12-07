@@ -1,3 +1,5 @@
+from collections.abc import Sequence
+
 import numpy as np
 
 from depthai_nodes.node.parsers.utils.bbox_format_converters import xyxy_to_xywh
@@ -5,7 +7,7 @@ from depthai_nodes.node.parsers.utils.nms import nms
 
 
 def compute_anchor_centers(
-    strides: list[int], input_size: tuple[int, int], num_anchors: int
+    strides: Sequence[int], input_size: tuple[int, int], num_anchors: int
 ) -> dict[int, np.ndarray]:
     """Compute the anchor centers for a given list of strides, input size, and number of
     anchors.
@@ -22,9 +24,9 @@ def compute_anchor_centers(
     for stride in strides:
         height = input_size[0] // stride
         width = input_size[1] // stride
-        anchor_centers = np.stack(np.mgrid[:height, :width][::-1], axis=-1).astype(
-            np.float32
-        )
+        anchor_centers = np.stack(
+            tuple(np.mgrid[:height, :width][::-1]), axis=-1
+        ).astype(np.float32)
         anchor_centers = (anchor_centers * stride).reshape((-1, 2))
         if num_anchors > 1:
             anchor_centers = np.stack([anchor_centers] * num_anchors, axis=1).reshape(

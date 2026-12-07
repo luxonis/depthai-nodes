@@ -1,3 +1,5 @@
+from typing import cast
+
 import cv2
 import depthai as dai
 import numpy as np
@@ -201,7 +203,7 @@ class ApplyDepthColormap(BaseHostNode):
         frame.setCvFrame(color_map, self._img_frame_type)
         frame.setBufferMetadataFrom(src_frame)
 
-        t = src_frame.getTransformation()
+        t = cast(dai.Transformable, src_frame).getTransformation()
         if t is not None:
             frame.setTransformation(t)
 

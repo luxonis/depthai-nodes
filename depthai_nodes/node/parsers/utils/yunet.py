@@ -1,4 +1,4 @@
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from itertools import product
 
 import numpy as np
@@ -302,7 +302,7 @@ def compute_yunet_detections(
     max_det: int,
     anchors: np.ndarray,
     label_names: list[str] | None = None,
-    nms_fn: Callable[..., np.ndarray],
+    nms_fn: Callable[..., Sequence[int] | np.ndarray],
     top_left_wh_to_xywh_fn: Callable[[np.ndarray], np.ndarray],
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, list[str] | None]:
     """Decode YuNet tensors, filter scores, and suppress overlapping faces.
