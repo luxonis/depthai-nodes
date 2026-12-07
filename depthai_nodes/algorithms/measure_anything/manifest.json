@@ -17,7 +17,7 @@
       "depthai_nodes/algorithms/measure_anything/implementation/reference-requirements.txt": "42adaa0ac73e998f58ae7ea442277fb3ba43e6bc69cb74129cb587b58f1202b0",
       "depthai_nodes/algorithms/measure_anything/implementation/scene.py": "c0255f54039e08a1fbe3099d879c4f287a96360544f7a1b1deff91cc0518a0ab",
       "depthai_nodes/algorithms/measure_anything/implementation/scoped-settings.json": "66f029694119c77ddad557bd58257b8743e7f284441d94a317b08fffc5496f10",
-      "depthai_nodes/algorithms/measure_anything/implementation/visibility.py": "41153ce7af2008c1354db5be8b005283763b87a6c854e15b7055347f19e47d28",
+      "depthai_nodes/algorithms/measure_anything/implementation/visibility.py": "aceeb5d747ac33b57061f4e557431951504b722be5a9fbdd8afec47fabb61187",
       "depthai_nodes/algorithms/measure_anything/implementation/visualization.html": "d25983f1160f95e3ad770647f681f71543f86b460e885d5a03ed2219fc4df498",
       "depthai_nodes/algorithms/measure_anything/manifest.py": "5d31d37e29d9d4b5735a6e7e1ec6fbb6852c717e46625ffc5a3fcde8db47bea1",
       "depthai_nodes/message/measure_anything.py": "293bab0b45df214692f3c4dcc257c9e067b11a24031ef72e96dfdc12448a33c2",
