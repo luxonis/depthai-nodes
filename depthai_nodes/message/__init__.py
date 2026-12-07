@@ -29,10 +29,6 @@ and value ranges for each payload:
 Custom messages
 ===============
 
-`AxialDepthFrameResult` associates native target-axial depth with correction
-provenance inside one Python runtime, including standalone OAK-4 apps.
-
-
 `Collection` stores items of one runtime type. Add items with ``append()``
 or ``extend()``. The first item establishes the accepted type; an initially
 empty collection infers its type when populated. Assigning ``items`` validates
@@ -148,7 +144,6 @@ RemoteConnection serialization.
 """
 
 from .auto_support_plane_result import AutoSupportPlaneResult
-from .axial_depth import AxialDepthFrameResult
 from .box_detections import BoxDetection, BoxDetections
 from .box_measurements import (
     BoxDimensions,
@@ -176,7 +171,6 @@ from .support_plane_calibration import (
 )
 
 __all__ = [
-    "AxialDepthFrameResult",
     "MeasureAnythingDetection",
     "MeasureAnythingCuboid",
     "MeasureAnythingDetectorConfig",

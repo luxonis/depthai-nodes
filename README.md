@@ -68,11 +68,6 @@ for processing steps, accuracy and performance, and the
 [implementation record](docs/measure-anything/implementation.md) for provenance
 and verification coverage.
 
-For RGB-aligned depth, use the shared
-[axial-depth correction](docs/axial-depth-correction.md) before PointCloud.
-The [deterministic pipeline example](examples/image_align_depth_correction)
-runs on the host and in an OAK-4 standalone app.
-
 ### From source
 
 Install from source:
