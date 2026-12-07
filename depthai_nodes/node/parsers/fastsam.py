@@ -373,7 +373,7 @@ class FastSAMParser(BaseParser):
 
         Returns:
             A pair of the merged instance mask and the number of selected masks. No
-            selected masks produces a background mask with value -1 and count 0.
+            selected masks produces a uint8 background mask with value 255 and count 0.
 
         Note:
             Uses `depthai_nodes.node.parsers.utils.fastsam.compute_fastsam_mask`; see

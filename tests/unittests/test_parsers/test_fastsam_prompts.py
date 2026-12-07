@@ -20,9 +20,17 @@ def test_fastsam_box_prompt_accepts_tuple_at_original_and_resized_resolution(
 
 
 @pytest.mark.parametrize(
-    "prompt,point_label", [("bbox", 1), ("point", 1), ("point", 0)]
+    "prompt,point,point_label,expected_count",
+    [
+        ("bbox", (36, 36), 1, 1),
+        ("point", (36, 36), 1, 1),
+        ("point", (36, 36), 0, 0),
+        ("point", (0, 0), 1, 0),
+    ],
 )
-def test_fastsam_compute_applies_public_prompt_arguments(prompt, point_label):
+def test_fastsam_compute_applies_public_prompt_arguments(
+    prompt, point, point_label, expected_count
+):
     outputs = [np.zeros((1, 6, size, size), dtype=np.float32) for size in (8, 4, 2)]
     outputs[0][0, :, 4, 4] = [0.5, 0.5, 0.5, 0.5, 1, 1]
     mask_coefficients = [
@@ -39,13 +47,14 @@ def test_fastsam_compute_applies_public_prompt_arguments(prompt, point_label):
         iou_threshold=0.45,
         mask_conf=0.5,
         prompt=prompt,
-        points=(36, 36),
+        points=point,
         point_label=point_label,
         bbox=(32, 32, 40, 40),
     )
 
     expected = np.full((64, 64), 255, dtype=np.uint8)
-    if prompt == "bbox" or point_label == 1:
+    if expected_count:
         expected[32:40, 32:40] = 0
-    assert count == 1
+    assert count == expected_count
+    assert mask.dtype == np.uint8
     np.testing.assert_array_equal(mask, expected)

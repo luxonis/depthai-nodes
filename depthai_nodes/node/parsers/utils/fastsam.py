@@ -139,7 +139,9 @@ def point_prompt(
                 if mask[point[1], point[0]] == 1 and pointlabel[i] == 0:
                     onemask -= mask
         onemask = onemask >= 1
-        masks = np.array([onemask])
+        masks = (
+            np.array([onemask]) if onemask.any() else np.empty((0, h, w), dtype=bool)
+        )
     return masks
 
 
@@ -420,7 +422,7 @@ def compute_fastsam_mask(
 
     Returns:
         A pair of the merged instance mask and the number of selected masks. No selected
-        masks produces a background mask with value -1 and count 0.
+        masks produces a uint8 background mask with value 255 and count 0.
     """
     width = outputs_values[0].shape[3] * 8
     height = outputs_values[0].shape[2] * 8
