@@ -1,6 +1,7 @@
 from unittest.mock import Mock
 
 import depthai as dai
+import pytest
 
 from depthai_nodes.node.tiling import Tiling
 
@@ -86,3 +87,14 @@ def test_run_sends_message_group_for_current_tiling_config():
     assert len(tiling._cfg_out.sent) == 1
     assert isinstance(tiling._cfg_out.sent[0], dai.MessageGroup)
     assert tiling._cfg_out.sent[0].getNumMessages() == 3
+
+
+@pytest.mark.parametrize(
+    "access", [lambda n: n.tileCount, lambda n: n.tilePositions, lambda n: n.run()]
+)
+def test_unbuilt_tiling_reports_missing_configuration(access):
+    tiling = object.__new__(Tiling)
+    tiling._tiling_cfg = None
+
+    with pytest.raises(RuntimeError, match="Call `build\\(\\)` first"):
+        access(tiling)

@@ -1,5 +1,6 @@
 import warnings
 from dataclasses import dataclass
+from typing import cast
 
 import depthai as dai
 import numpy as np
@@ -173,7 +174,7 @@ class ImgDetectionsFilter(BaseHostNode):
             self._cfg.labels_to_keep = None
         return self
 
-    def minConfidence(self, threshold: float) -> "ImgDetectionsFilter":
+    def minConfidence(self, threshold: float | None) -> "ImgDetectionsFilter":
         """Configure the inclusive minimum detection confidence.
 
         Args:
@@ -185,7 +186,7 @@ class ImgDetectionsFilter(BaseHostNode):
         self._cfg.min_confidence = threshold
         return self
 
-    def minArea(self, area: float) -> "ImgDetectionsFilter":
+    def minArea(self, area: float | None) -> "ImgDetectionsFilter":
         """Configure the inclusive minimum normalized bounding-box area.
 
         Args:
@@ -286,7 +287,15 @@ class ImgDetectionsFilter(BaseHostNode):
         sorted_detections = self._sorting_step(detections=nms_detections_out)
         # Take first K step
         final_detections = sorted_detections[: self._cfg.first_k]
-        msg_new.detections = [detection for _, detection in final_detections]
+        if isinstance(msg_new, dai.ImgDetections):
+            msg_new.detections = [
+                cast(dai.ImgDetection, detection) for _, detection in final_detections
+            ]
+        else:
+            msg_new.detections = [
+                cast(dai.SpatialImgDetection, detection)
+                for _, detection in final_detections
+            ]
 
         # Reindex segmentation mask instance IDs to match final detections.
         if isinstance(msg, dai.ImgDetections):

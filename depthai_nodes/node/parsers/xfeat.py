@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, TypedDict, cast
 
 import depthai as dai
 import numpy as np
@@ -9,6 +9,11 @@ from depthai_nodes.node.parsers.utils.xfeat import (
     compute_xfeat_matches,
     compute_xfeat_result,
 )
+
+
+class _XFeatMatchResult(TypedDict):
+    status: str
+    match_result: tuple[np.ndarray, np.ndarray] | None
 
 
 class XFeatBaseParser(BaseParser):
@@ -25,8 +30,8 @@ class XFeatBaseParser(BaseParser):
         output_layer_feats (``str``): Name of the output layer containing features.
         output_layer_keypoints (``str``): Name of the output layer containing keypoints.
         output_layer_heatmaps (``str``): Name of the output layer containing heatmaps.
-        original_size (``tuple[float, float]``): Original image size.
-        input_size (``tuple[float, float]``): Input image size.
+        original_size (``tuple[int, int]``): Original image size.
+        input_size (``tuple[int, int]``): Input image size.
         max_keypoints (``int``): Maximum number of keypoints to keep.
 
     Raises:
@@ -44,8 +49,8 @@ class XFeatBaseParser(BaseParser):
         output_layer_feats: str = "",
         output_layer_keypoints: str = "",
         output_layer_heatmaps: str = "",
-        original_size: tuple[float, float] = None,
-        input_size: tuple[float, float] = (640, 352),
+        original_size: tuple[int, int] | None = None,
+        input_size: tuple[int, int] = (640, 352),
         max_keypoints: int = 4096,
     ) -> None:
         """Store tensor names and image geometry for XFeat decoding.
@@ -73,17 +78,17 @@ class XFeatBaseParser(BaseParser):
         )
 
     @property
-    def reference_input(self) -> dai.Node.Input | None:
+    def reference_input(self) -> dai.Node.Input:
         """Returns the reference input."""
         return self.input
 
     @property
-    def target_input(self) -> dai.Node.Input | None:
+    def target_input(self) -> dai.Node.Input:
         """Returns the target input."""
         return self._target_input
 
     @reference_input.setter
-    def reference_input(self, reference_input: dai.Node.Input | None):
+    def reference_input(self, reference_input: dai.Node.Input):
         """Replace the stored XFeat input port.
 
         Args:
@@ -92,7 +97,7 @@ class XFeatBaseParser(BaseParser):
         self.input = reference_input
 
     @target_input.setter
-    def target_input(self, target_input: dai.Node.Input | None):
+    def target_input(self, target_input: dai.Node.Input):
         """Replace the stored XFeat input port.
 
         Args:
@@ -243,20 +248,29 @@ class XFeatBaseParser(BaseParser):
         Returns:
             Tuple of features, keypoints, and heatmaps.
         """
-        feats = output.getTensor(
-            self.output_layer_feats,
-            dequantize=True,
-            storageOrder=dai.TensorInfo.StorageOrder.NCHW,
+        feats = cast(
+            np.ndarray,
+            output.getTensor(
+                self.output_layer_feats,
+                dequantize=True,
+                storageOrder=dai.TensorInfo.StorageOrder.NCHW,
+            ),
         ).astype(np.float32)
-        keypoints = output.getTensor(
-            self.output_layer_keypoints,
-            dequantize=True,
-            storageOrder=dai.TensorInfo.StorageOrder.NCHW,
+        keypoints = cast(
+            np.ndarray,
+            output.getTensor(
+                self.output_layer_keypoints,
+                dequantize=True,
+                storageOrder=dai.TensorInfo.StorageOrder.NCHW,
+            ),
         ).astype(np.float32)
-        heatmaps = output.getTensor(
-            self.output_layer_heatmaps,
-            dequantize=True,
-            storageOrder=dai.TensorInfo.StorageOrder.NCHW,
+        heatmaps = cast(
+            np.ndarray,
+            output.getTensor(
+                self.output_layer_heatmaps,
+                dequantize=True,
+                storageOrder=dai.TensorInfo.StorageOrder.NCHW,
+            ),
         ).astype(np.float32)
 
         return feats, keypoints, heatmaps
@@ -271,8 +285,8 @@ class XFeatMonoParser(XFeatBaseParser):
         output_layer_feats (``str``): Name of the output layer containing features.
         output_layer_keypoints (``str``): Name of the output layer containing keypoints.
         output_layer_heatmaps (``str``): Name of the output layer containing heatmaps.
-        original_size (``tuple[float, float]``): Original image size.
-        input_size (``tuple[float, float]``): Input image size.
+        original_size (``tuple[int, int]``): Original image size.
+        input_size (``tuple[int, int]``): Input image size.
         max_keypoints (``int``): Maximum number of keypoints to keep.
         previous_results (``np.ndarray``): Previous results from the model. Previous
             results are used to match keypoints between two frames.
@@ -296,8 +310,8 @@ class XFeatMonoParser(XFeatBaseParser):
         output_layer_feats: str = "feats",
         output_layer_keypoints: str = "keypoints",
         output_layer_heatmaps: str = "heatmaps",
-        original_size: tuple[float, float] = None,
-        input_size: tuple[float, float] = (640, 352),
+        original_size: tuple[int, int] | None = None,
+        input_size: tuple[int, int] = (640, 352),
         max_keypoints: int = 4096,
     ) -> None:
         """Initializes the XFeatParser node.
@@ -339,14 +353,15 @@ class XFeatMonoParser(XFeatBaseParser):
         """
         self._logger.debug("XFeatMonoParser run started")
         self.validateParams()
+        assert self.original_size is not None
 
         resize_rate_w = self.original_size[0] / self.input_size[0]
         resize_rate_h = self.original_size[1] / self.input_size[1]
 
         while self.isRunning():
             try:
-                output: dai.NNData = self.input.get()
-            except dai.MessageQueue.QueueException:
+                output: dai.NNData = cast(dai.NNData, self.input.get())
+            except dai.MessageQueue.QueueException:  # pyright: ignore[reportGeneralTypeIssues]  # SDK stub omits Exception base.
                 break  # Pipeline was stopped
 
             feats, keypoints, heatmaps = self.extract(output)
@@ -476,8 +491,8 @@ class XFeatStereoParser(XFeatBaseParser):
             keypoints are extracted.
         output_layer_heatmaps (``str``): Name of the output layer from which the
             heatmaps are extracted.
-        original_size (``tuple[float, float]``): Original image size.
-        input_size (``tuple[float, float]``): Input image size.
+        original_size (``tuple[int, int]``): Original image size.
+        input_size (``tuple[int, int]``): Input image size.
         max_keypoints (``int``): Maximum number of keypoints to keep.
 
     Note:
@@ -498,8 +513,8 @@ class XFeatStereoParser(XFeatBaseParser):
         output_layer_feats: str = "feats",
         output_layer_keypoints: str = "keypoints",
         output_layer_heatmaps: str = "heatmaps",
-        original_size: tuple[float, float] = None,
-        input_size: tuple[float, float] = (640, 352),
+        original_size: tuple[int, int] | None = None,
+        input_size: tuple[int, int] = (640, 352),
         max_keypoints: int = 4096,
     ) -> None:
         """Initializes the XFeatParser node.
@@ -533,15 +548,18 @@ class XFeatStereoParser(XFeatBaseParser):
         """
         self._logger.debug("XFeatStereoParser run started")
         self.validateParams()
+        assert self.original_size is not None
 
         resize_rate_w = self.original_size[0] / self.input_size[0]
         resize_rate_h = self.original_size[1] / self.input_size[1]
 
         while self.isRunning():
             try:
-                reference_output: dai.NNData = self.reference_input.get()
-                target_output: dai.NNData = self.target_input.get()
-            except dai.MessageQueue.QueueException:
+                reference_output: dai.NNData = cast(
+                    dai.NNData, self.reference_input.get()
+                )
+                target_output: dai.NNData = cast(dai.NNData, self.target_input.get())
+            except dai.MessageQueue.QueueException:  # pyright: ignore[reportGeneralTypeIssues]  # SDK stub omits Exception base.
                 break  # Pipeline was stopped
 
             reference_tensors, target_tensors = self.extract(
@@ -586,7 +604,7 @@ class XFeatStereoParser(XFeatBaseParser):
         *,
         resize_rate_w: float,
         resize_rate_h: float,
-    ) -> dict[str, tuple[np.ndarray, np.ndarray] | str | None]:
+    ) -> _XFeatMatchResult:
         """Compute and match features between reference and target tensors.
 
         Args:
@@ -630,7 +648,7 @@ class XFeatStereoParser(XFeatBaseParser):
         self,
         reference_output: dai.NNData,
         target_output: dai.NNData,
-        result: dict[str, tuple[np.ndarray, np.ndarray] | str | None],
+        result: _XFeatMatchResult,
     ) -> None:
         """Emit matched reference and target points, or an empty feature message.
 

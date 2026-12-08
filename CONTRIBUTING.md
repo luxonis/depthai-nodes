@@ -4,7 +4,7 @@ This guide covers setting up a development environment, adding parsers, and vali
 
 ## Development setup
 
-Use Python 3.12 for development. The package requires Python 3.10 or newer,
+Use Python 3.12 (`.python-version`) for development. The package requires Python 3.10 or newer,
 and CI tests Python 3.10, 3.12, and 3.14.
 
 Clone the repository and run these commands from its root, preferably in a virtual environment:
@@ -20,6 +20,18 @@ Pre-commit runs linting and formatting checks on each commit. Some hooks modify 
 ```bash
 pre-commit run --all-files
 ```
+
+## Type checking
+
+Install the optional dependencies before running Pyright:
+
+```bash
+python -m pip install -e ".[dev,box-measurement,measure-anything]"
+python -m pyright --warnings
+```
+
+CI checks minimum/default Python against minimum/latest stable DepthAI. Use the
+exact versions shown in the CI job name when reproducing a failure.
 
 ## Developing parsers
 

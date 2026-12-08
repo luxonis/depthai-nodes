@@ -10,7 +10,7 @@ def compute_lane_detection_points(
     griding_num: int,
     cls_num_per_lane: int,
     input_size: tuple[int, int],
-) -> list[list[tuple[int, int]]]:
+) -> list[list[tuple[float, float]]]:
     """Decode UFLD lane points from a batched grid tensor.
 
     Args:

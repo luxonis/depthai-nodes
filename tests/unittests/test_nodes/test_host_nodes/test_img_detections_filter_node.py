@@ -253,3 +253,30 @@ def test_empty_final_detections_makes_mask_background(
     np.testing.assert_array_equal(
         output.getCvSegmentationMask(), np.array([[255, 255, 255]], dtype=np.uint8)
     )
+
+
+def test_nms_filters_spatial_detections_and_preserves_coordinates(filter_node):
+    source = dai.SpatialImgDetections()
+    detections = []
+    for score, box, depth in [
+        (0.95, (0.10, 0.10, 0.50, 0.50), 100.0),
+        (0.80, (0.12, 0.12, 0.48, 0.48), 200.0),
+        (0.70, (0.60, 0.60, 0.80, 0.80), 300.0),
+    ]:
+        detection = dai.SpatialImgDetection()
+        detection.label = 1
+        detection.confidence = score
+        detection.xmin, detection.ymin, detection.xmax, detection.ymax = box
+        detection.spatialCoordinates = dai.Point3f(0, 0, depth)
+        detections.append(detection)
+    source.detections = detections
+    filter_node.useNms(confThresh=0.0, iouThresh=0.5).build(OutputMock())
+    output_queue = filter_node.out.createOutputQueue()
+
+    filter_node.process(source)
+    result = output_queue.get()
+
+    assert isinstance(result, dai.SpatialImgDetections)
+    assert [det.confidence for det in result.detections] == pytest.approx([0.95, 0.70])
+    assert [det.spatialCoordinates.z for det in result.detections] == [100.0, 300.0]
+    assert len(source.detections) == 3

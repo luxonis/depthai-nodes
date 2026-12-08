@@ -10,7 +10,7 @@ def decode_ufld(
     input_width: int,
     input_height: int,
     y: np.ndarray,
-) -> list[list[tuple[int, int]]]:
+) -> list[list[tuple[float, float]]]:
     """Decode a UFLD grid into normalized lane points.
 
     Args:
@@ -45,7 +45,7 @@ def decode_ufld(
         if np.sum(out_j[:, i] != 0) > 2:
             for k in range(out_j.shape[0]):
                 if out_j[k, i] > 0:
-                    ppp = [
+                    ppp: list[float] = [
                         int(out_j[k, i] * col_sample_w) - 1,
                         int(
                             input_height
@@ -56,8 +56,6 @@ def decode_ufld(
                     # Normalize points to [0,1] range
                     ppp[0] /= input_width
                     ppp[1] /= input_height
-                    ppp = tuple(ppp)
-
-                    points[i].append(ppp)
+                    points[i].append((ppp[0], ppp[1]))
 
     return points

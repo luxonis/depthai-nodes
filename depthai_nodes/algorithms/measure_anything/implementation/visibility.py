@@ -2,7 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import Literal, cast
 
 import cv2
 import numpy as np
@@ -328,9 +328,9 @@ class Visibility:
     def _view_decision(
         self,
         view: CameraView,
-        points: NDArray,
-        xyz: NDArray,
-        member: NDArray,
+        points: NDArray | None,
+        xyz: NDArray | None,
+        member: NDArray | None,
         plane: SupportPlane,
         *,
         grids=None,
@@ -338,9 +338,11 @@ class Visibility:
         height, width = view.image.shape[:2]
         cell = self.depth_cell_px
         shape = ((height + cell - 1) // cell, (width + cell - 1) // cell)
-        parcel_depth = (
-            _depth_grid(view, points, shape, cell) if grids is None else grids[0]
-        )
+        if grids is None:
+            assert points is not None, "Uncached visibility requires candidate points"
+            parcel_depth = _depth_grid(view, points, shape, cell)
+        else:
+            parcel_depth = grids[0]
         occupied = np.isfinite(parcel_depth)
         if not occupied.any():
             return "uncertain"
@@ -380,8 +382,13 @@ class Visibility:
             or (y + contour_height) * cell > height - self.frame_margin_px
         ):
             return "uncertain"
+
         region = cv2.drawContours(
-            np.zeros(shape, dtype=np.uint8), [contour], 0, 1, cv2.FILLED
+            np.zeros(shape, dtype=np.uint8),
+            [contour],
+            0,
+            cast(cv2.typing.Scalar, 1),
+            cv2.FILLED,
         )
         if np.count_nonzero(
             occupied & region
@@ -389,6 +396,8 @@ class Visibility:
             return "uncertain"
 
         if grids is None:
+            assert xyz is not None, "Uncached visibility requires the source cloud"
+            assert member is not None, "Uncached visibility requires membership"
             outside_depth = np.full(shape, np.inf, dtype=np.float32)
             foreground_depth = np.full_like(outside_depth, np.inf)
             for start in range(0, len(xyz), _CHUNK_POINTS):
@@ -421,7 +430,11 @@ class Visibility:
         if not 0 < gap_area <= self.max_hull_gap_fraction * hull_area:
             return "uncertain"
         hull_region = cv2.drawContours(
-            np.zeros(shape, dtype=np.uint8), [hull], 0, 1, cv2.FILLED
+            np.zeros(shape, dtype=np.uint8),
+            [hull],
+            0,
+            cast(cv2.typing.Scalar, 1),
+            cv2.FILLED,
         )
         if np.count_nonzero(
             occupied & hull_region
@@ -523,8 +536,11 @@ class Visibility:
             unresolved = gap & ~np.isfinite(neighbors) & np.isfinite(outside_depth)
             if unresolved.any():
                 observed = (observed_region != 0) & np.isfinite(parcel_depth)
-                nearest = distance_transform_edt(
-                    ~observed, return_distances=False, return_indices=True
+                nearest = cast(
+                    NDArray[np.int32],
+                    distance_transform_edt(
+                        ~observed, return_distances=False, return_indices=True
+                    ),
                 )
                 neighbors[unresolved] = parcel_depth[tuple(nearest[:, unresolved])]
         nearer = np.isfinite(neighbors) & (

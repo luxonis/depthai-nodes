@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, cast
 
 import depthai as dai
 
@@ -96,8 +96,8 @@ class MapOutputParser(BaseParser):
         self._logger.debug("MapOutputParser run started")
         while self.isRunning():
             try:
-                output: dai.NNData = self.input.get()
-            except dai.MessageQueue.QueueException:
+                output: dai.NNData = cast(dai.NNData, self.input.get())
+            except dai.MessageQueue.QueueException:  # pyright: ignore[reportGeneralTypeIssues]  # SDK stub omits Exception base.
                 break  # Pipeline was stopped
 
             map_tensor = self.extract(output)

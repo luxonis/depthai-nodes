@@ -87,12 +87,6 @@ class MeasureAnythingDimensioner(dai.node.HostNode):
             raise RuntimeError("Build MeasureAnythingDimensioner before processing")
         if not isinstance(detections, MeasureAnythingDetections):
             raise TypeError("Expected MeasureAnythingDetections")
-        common = dict(
-            frame=detections.frame,
-            plane=detections.plane,
-            sources=detections.sources,
-            algorithm_id=detections.algorithm_id,
-        )
         failure = None
         results = []
         if detections.algorithm_id != self.algorithm_id:
@@ -101,9 +95,12 @@ class MeasureAnythingDimensioner(dai.node.HostNode):
             failure = detections.failure_code
         else:
             try:
+                plane = detections.plane
+                if plane is None:
+                    raise ValueError("A successful detection frame requires a plane")
                 supportPlane = algorithm.SupportPlane(
-                    detections.plane.normal,
-                    detections.plane.offset_mm,
+                    plane.normal,
+                    plane.offset_mm,
                     detections.frame,
                 )
                 for detection in detections.items:
@@ -150,12 +147,21 @@ class MeasureAnythingDimensioner(dai.node.HostNode):
                 failure = "measurement_failed"
         result = (
             MeasureAnythingMeasurements(
-                **common,
+                frame=detections.frame,
+                plane=detections.plane,
+                sources=detections.sources,
+                algorithm_id=detections.algorithm_id,
                 outcome=MeasureAnythingMeasurements.Outcome.FAILED,
                 failure_code=failure,
             )
             if failure is not None
-            else MeasureAnythingMeasurements(**common, items=tuple(results))
+            else MeasureAnythingMeasurements(
+                frame=detections.frame,
+                plane=detections.plane,
+                sources=detections.sources,
+                algorithm_id=detections.algorithm_id,
+                items=tuple(results),
+            )
         )
         result.setTimestamp(detections.getTimestamp())
         result.setTimestampDevice(detections.getTimestampDevice())

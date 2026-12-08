@@ -1,12 +1,17 @@
+from collections.abc import Sequence
+from typing import TypeVar
+
 import depthai as dai
 import numpy as np
 
+_DetectionT = TypeVar("_DetectionT", bound=dai.ImgDetection | dai.SpatialImgDetection)
+
 
 def nms_detections(
-    detections: list[dai.ImgDetection],
+    detections: Sequence[_DetectionT],
     conf_thresh=0.3,
     iou_thresh=0.4,
-):
+) -> list[_DetectionT]:
     """Apply non-maximum suppression independently to each detection class.
 
     Args:
@@ -37,8 +42,7 @@ def nms_detections(
         scores = []
         for det in dets:
             # Coordinates are normalized between 0 and 1
-            if isinstance(det, dai.ImgDetection):
-                boxes.append([det.xmin, det.ymin, det.xmax, det.ymax])
+            boxes.append([det.xmin, det.ymin, det.xmax, det.ymax])
             scores.append(det.confidence)
 
         boxes = np.array(boxes)

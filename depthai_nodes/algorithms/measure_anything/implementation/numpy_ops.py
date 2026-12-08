@@ -1,6 +1,10 @@
 """Vectorized NumPy/OpenCV operations; no custom native library or baseline imports."""
+
+from typing import cast
+
 import cv2
 import numpy as np
+from numpy.typing import NDArray
 
 from .scene import project_points
 
@@ -52,12 +56,17 @@ def voxel_centroids(xyz, size, rows=None):
     return centers, membership
 
 
-def supported_footprint(xyz, membership, keep, axes, normal, offset):
+def supported_footprint(
+    xyz, membership, keep, axes, normal, offset
+) -> tuple[NDArray[np.float64], NDArray[np.float64], NDArray[np.float64]]:
     supported = xyz[keep[membership]].astype(np.float64)
     if not len(supported):
         return np.empty((0, 2)), np.empty(0), np.zeros(2)
     matrix = np.column_stack((np.vstack((axes, normal)), [0.0, 0.0, offset]))
-    projected = cv2.transform(supported.reshape(1, -1, 3), matrix).reshape(-1, 3)
+    projected = cast(
+        NDArray[np.float64],
+        cv2.transform(supported.reshape(1, -1, 3), matrix).reshape(-1, 3),
+    )
     footprint = projected[:, :2]
     return footprint, projected[:, 2], np.array([axis.mean() for axis in footprint.T])
 
@@ -132,7 +141,7 @@ def height_mask(scene, low):
 
 
 def centered_hull_candidates(xy, origin):
-    centered = np.float32(xy - origin)
+    centered = cast(NDArray[np.float32], np.float32(xy - origin))
     if len(centered) < 16:
         return centered
     x = np.ascontiguousarray(centered[:, 0], dtype=np.float64)

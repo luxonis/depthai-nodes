@@ -32,11 +32,19 @@ class ParsingNeuralNetwork(dai.node.ThreadedHostNode):
     def __init__(self, *args, **kwargs) -> None:
         """Initialize the wrapper and create the internal neural-network node."""
         super().__init__(*args, **kwargs)
-        self._nn = self.getParentPipeline().create(dai.node.NeuralNetwork)
+        self._nn_node: dai.node.NeuralNetwork | None = self.getParentPipeline().create(
+            dai.node.NeuralNetwork
+        )
         self._parsers: dict[int, BaseParser] = {}
         self._internal_sync: dai.node.Sync | None = None
         self._logger = get_logger(__name__)
         self._logger.debug("ParsingNeuralNetwork initialized")
+
+    @property
+    def _nn(self) -> dai.node.NeuralNetwork:
+        if self._nn_node is None:
+            raise RuntimeError("ParsingNeuralNetwork has been cleaned up")
+        return self._nn_node
 
     @property
     def input(self) -> dai.Node.Input:
@@ -339,7 +347,8 @@ class ParsingNeuralNetwork(dai.node.ThreadedHostNode):
             )
 
         kwargs = {"fps": fps} if fps else {}
-        self._nn.build(input, self._nn_archive, **kwargs)
+        # DepthAI's stub omits the Camera overload supported by the native binding.
+        self._nn.build(input, self._nn_archive, **kwargs)  # pyright: ignore[reportArgumentType]
 
         self._updateParsers(self._nn_archive)
 
@@ -366,7 +375,7 @@ class ParsingNeuralNetwork(dai.node.ThreadedHostNode):
         Must be called before removing the node from the pipeline.
         """
         self.getParentPipeline().remove(self._nn)
-        self._nn = None
+        self._nn_node = None
 
         self._removeOldParserNodes()
         self._internal_sync = None

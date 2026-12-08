@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, cast
 
 import depthai as dai
 import numpy as np
@@ -36,7 +36,7 @@ class MPPalmDetectionParser(DetectionParser):
 
     def __init__(
         self,
-        output_layer_names: list[str] = None,
+        output_layer_names: list[str] | None = None,
         conf_threshold: float = 0.5,
         iou_threshold: float = 0.5,
         max_det: int = 100,
@@ -132,8 +132,8 @@ class MPPalmDetectionParser(DetectionParser):
         self._logger.debug("MPPalmDetectionParser run started")
         while self.isRunning():
             try:
-                output: dai.NNData = self.input.get()
-            except dai.MessageQueue.QueueException:
+                output: dai.NNData = cast(dai.NNData, self.input.get())
+            except dai.MessageQueue.QueueException:  # pyright: ignore[reportGeneralTypeIssues]  # SDK stub omits Exception base.
                 break  # Pipeline was stopped
 
             bboxes, scores = self.extract(output)
@@ -172,9 +172,10 @@ class MPPalmDetectionParser(DetectionParser):
 
         for tensor_name in all_tensors:
             tensor = np.array(
-                output.getTensor(tensor_name, dequantize=True), dtype=np.float32
+                cast(np.ndarray, output.getTensor(tensor_name, dequantize=True)),
+                dtype=np.float32,
             )
-            if bboxes is None:
+            if bboxes is None or scores is None:
                 bboxes = tensor
                 scores = tensor
             else:

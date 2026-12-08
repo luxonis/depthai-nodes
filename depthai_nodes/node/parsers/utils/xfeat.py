@@ -211,7 +211,7 @@ def detect_and_compute(
     resize_rate_h: float,
     input_size: tuple[int, int],
     top_k: int = 4096,
-) -> list[dict[str, Any]]:
+) -> list[dict[str, Any]] | None:
     """Detect and compute keypoints.
 
     Args:

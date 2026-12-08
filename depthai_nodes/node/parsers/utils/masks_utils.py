@@ -1,3 +1,5 @@
+from typing import cast
+
 import cv2
 import depthai as dai
 import numpy as np
@@ -21,7 +23,7 @@ def probability_to_logit_threshold(probability: float) -> float:
 
 
 def crop_mask(
-    mask: np.ndarray, bbox: np.ndarray, fill_value: float | int = 0
+    mask: np.ndarray, bbox: np.ndarray, fill_value: float | int | np.floating = 0
 ) -> np.ndarray:
     """It takes a mask and a bounding box, and returns a mask that is cropped to the
     bounding box.
@@ -114,15 +116,21 @@ def get_segmentation_outputs(
     layer_names = mask_output_layer_names or output.getAllLayerNames()
     mask_outputs = sorted([name for name in layer_names if "mask" in name])
     masks_outputs_values = [
-        output.getTensor(
-            o, dequantize=True, storageOrder=dai.TensorInfo.StorageOrder.NCHW
+        cast(
+            np.ndarray,
+            output.getTensor(
+                o, dequantize=True, storageOrder=dai.TensorInfo.StorageOrder.NCHW
+            ),
         ).astype(np.float32)
         for o in mask_outputs
     ]
-    protos_output = output.getTensor(
-        protos_output_layer_name or "protos_output",
-        dequantize=True,
-        storageOrder=dai.TensorInfo.StorageOrder.NCHW,
+    protos_output = cast(
+        np.ndarray,
+        output.getTensor(
+            protos_output_layer_name or "protos_output",
+            dequantize=True,
+            storageOrder=dai.TensorInfo.StorageOrder.NCHW,
+        ),
     ).astype(np.float32)
     protos_len = protos_output.shape[1]
     return masks_outputs_values, protos_output, protos_len

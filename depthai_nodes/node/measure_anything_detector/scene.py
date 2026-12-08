@@ -2,11 +2,21 @@
 
 from __future__ import annotations
 
+from typing import Literal, cast
+
 import cv2
 import depthai as dai
 import numpy as np
+from numpy.typing import NDArray
 
-from depthai_nodes.algorithms.measure_anything import CameraView, PointCloud, Scene
+from depthai_nodes.algorithms.measure_anything import (
+    CameraView,
+    Matrix3,
+    Matrix4,
+    PointCloud,
+    Scene,
+    Vec3,
+)
 from depthai_nodes.algorithms.measure_anything import SupportPlane as AlgorithmPlane
 from depthai_nodes.message.measure_anything import _MeasureAnythingSourceTiming
 from depthai_nodes.message.support_plane import SupportPlane
@@ -36,7 +46,7 @@ def _check_cloud_configuration(pointCloudConfig: dai.PointCloudConfig) -> None:
 
 
 def _source_timing(
-    streamName: str, message: dai.Buffer
+    streamName: Literal["pointCloud", "color", "left", "right"], message: dai.Buffer
 ) -> _MeasureAnythingSourceTiming:
     """Snapshot one source message's native frame identity."""
     return _MeasureAnythingSourceTiming(
@@ -53,7 +63,7 @@ def _upward_support_plane(supportPlane: SupportPlane) -> SupportPlane:
         raise SceneInputError("plane_through_reference_origin")
     if supportPlane.offset_mm < 0:
         return SupportPlane(
-            normal=tuple(-value for value in supportPlane.normal),
+            normal=cast(Vec3, tuple(-value for value in supportPlane.normal)),
             offset_mm=-supportPlane.offset_mm,
         )
     return supportPlane
@@ -173,11 +183,11 @@ def prepare_scene(
         views.append(
             CameraView(
                 role,
-                pixels,
-                tuple(map(tuple, intrinsics.tolist())),
+                cast(NDArray[np.uint8], pixels),
+                cast(Matrix3, tuple(map(tuple, intrinsics.tolist()))),
                 distortion,
                 tuple(coefficients.tolist()),
-                tuple(map(tuple, referenceToCamera.tolist())),
+                cast(Matrix4, tuple(map(tuple, referenceToCamera.tolist()))),
             )
         )
     return Scene(

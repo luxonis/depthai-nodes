@@ -153,3 +153,8 @@ def test_processing(
             arr_colored.getCvFrame(),
             apply_colormap(modified_arr, make_colormap(colormap_value)),
         )
+
+
+def test_rejects_detections_without_segmentation_mask():
+    with pytest.raises(ValueError, match="must contain a segmentation mask"):
+        ApplyColormap._get_input_map(dai.ImgDetections())

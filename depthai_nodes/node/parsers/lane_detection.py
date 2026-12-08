@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, cast
 
 import depthai as dai
 import numpy as np
@@ -36,10 +36,10 @@ class LaneDetectionParser(BaseParser):
     def __init__(
         self,
         output_layer_name: str = "",
-        row_anchors: list[int] = None,
-        griding_num: int = None,
-        cls_num_per_lane: int = None,
-        input_size: tuple[int, int] = None,
+        row_anchors: list[int] | None = None,
+        griding_num: int | None = None,
+        cls_num_per_lane: int | None = None,
+        input_size: tuple[int, int] | None = None,
     ) -> None:
         """Initializes the lane detection parser node.
 
@@ -176,6 +176,8 @@ class LaneDetectionParser(BaseParser):
         or the node stops.
         """
         self._logger.debug("LaneDetectionParser run started")
+        if self.input_size is None:
+            raise ValueError("Input size must be specified!")
         if self.row_anchors is None:
             raise ValueError("Row anchors must be specified!")
         if self.griding_num is None:
@@ -185,8 +187,8 @@ class LaneDetectionParser(BaseParser):
 
         while self.isRunning():
             try:
-                output: dai.NNData = self.input.get()
-            except dai.MessageQueue.QueueException:
+                output: dai.NNData = cast(dai.NNData, self.input.get())
+            except dai.MessageQueue.QueueException:  # pyright: ignore[reportGeneralTypeIssues]  # SDK stub omits Exception base.
                 break  # Pipeline was stopped
 
             tensor = self.extract(output)
@@ -222,9 +224,9 @@ class LaneDetectionParser(BaseParser):
                 f"Expected 1 output layer, got {len(layers)} layers. Please provide the output_layer_name."
             )
 
-        return output.getTensor(self.output_layer_name, dequantize=True).astype(
-            np.float32
-        )
+        return cast(
+            np.ndarray, output.getTensor(self.output_layer_name, dequantize=True)
+        ).astype(np.float32)
 
     @staticmethod
     def compute(
@@ -234,7 +236,7 @@ class LaneDetectionParser(BaseParser):
         griding_num: int,
         cls_num_per_lane: int,
         input_size: tuple[int, int],
-    ) -> list[list[tuple[int, int]]]:
+    ) -> list[list[tuple[float, float]]]:
         """Compute parser results from extracted tensors without sending messages.
 
         Args:

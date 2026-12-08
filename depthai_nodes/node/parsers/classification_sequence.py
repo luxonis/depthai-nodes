@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, cast
 
 import depthai as dai
 import numpy as np
@@ -43,9 +43,9 @@ class ClassificationSequenceParser(ClassificationParser):
     def __init__(
         self,
         output_layer_name: str = "",
-        classes: list[str] = None,
+        classes: list[str] | None = None,
         is_softmax: bool = True,
-        ignored_indexes: list[int] = None,
+        ignored_indexes: list[int] | None = None,
         remove_duplicates: bool = False,
         concatenate_classes: bool = False,
     ) -> None:
@@ -148,9 +148,9 @@ class ClassificationSequenceParser(ClassificationParser):
         self._logger.debug("ClassificationSequenceParser run started")
         while self.isRunning():
             try:
-                output: dai.NNData = self.input.get()
+                output: dai.NNData = cast(dai.NNData, self.input.get())
 
-            except dai.MessageQueue.QueueException:
+            except dai.MessageQueue.QueueException:  # pyright: ignore[reportGeneralTypeIssues]  # SDK stub omits Exception base.
                 break
 
             scores = self.extract(output)
@@ -184,9 +184,9 @@ class ClassificationSequenceParser(ClassificationParser):
         if self.n_classes == 0:
             raise ValueError("Classes must be provided for classification.")
 
-        return output.getTensor(self.output_layer_name, dequantize=True).astype(
-            np.float32
-        )
+        return cast(
+            np.ndarray, output.getTensor(self.output_layer_name, dequantize=True)
+        ).astype(np.float32)
 
     @staticmethod
     def compute(scores: np.ndarray, *, is_softmax: bool = True) -> np.ndarray:

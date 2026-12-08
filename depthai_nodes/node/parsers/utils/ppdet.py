@@ -75,7 +75,7 @@ def _box_score(predictions: np.ndarray, _corners: np.ndarray) -> float:
     h, w = predictions.shape[:2]
     corners = _dilate_box(_corners, -2)
     mask = np.zeros((h, w), dtype=np.uint8)
-    cv2.fillPoly(mask, [corners.reshape(-1, 1, 2).astype(np.int32)], 1)
+    cv2.fillPoly(mask, [corners.reshape(-1, 1, 2).astype(np.int32)], (1,))
 
     return float(np.sum(predictions * mask) / (np.sum(mask) + 1e-5))
 

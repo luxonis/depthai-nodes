@@ -11,22 +11,22 @@
       "depthai_nodes/algorithms/measure_anything/implementation/__init__.py": "f5b46b349e65c786c81f287e5c042901c7cba570b3c33118c19dc106fa429870",
       "depthai_nodes/algorithms/measure_anything/implementation/components.py": "ff22b1a92402e6cd1aa79a049fea88051381128bf1dac59ccac3322b1048cc91",
       "depthai_nodes/algorithms/measure_anything/implementation/evaluation-evidence.json": "e340730a3045a515cc8efb6bdc70b6cfa8540c6e1d07e1ea8b59f13cce6207fe",
-      "depthai_nodes/algorithms/measure_anything/implementation/factory.py": "f7fd8fcf645bab3a734357ba652eff8d7314902dac4dca2607e8ac3713afb859",
-      "depthai_nodes/algorithms/measure_anything/implementation/geometry.py": "141e47371b4d07b2ae57582e93a6a7ca6335f05939e395c09f355589dcd4533f",
-      "depthai_nodes/algorithms/measure_anything/implementation/numpy_ops.py": "e5ce2721f806f7f3ad5533c3f8ff8a8644aa35b5934805c8f833baa366cb5df4",
+      "depthai_nodes/algorithms/measure_anything/implementation/factory.py": "bae32d45489b3b0f1574980dd1a41f11f749ab42dfb9afd3751c78b46d519310",
+      "depthai_nodes/algorithms/measure_anything/implementation/geometry.py": "d780cdc1a54fe7b5c90dd495347f8795707126561ac6fc302670172661cdaddb",
+      "depthai_nodes/algorithms/measure_anything/implementation/numpy_ops.py": "d537ea02fe2ff48e3b6df081fb2e3c511306fa974571587cd8ccc8f988161214",
       "depthai_nodes/algorithms/measure_anything/implementation/reference-requirements.txt": "42adaa0ac73e998f58ae7ea442277fb3ba43e6bc69cb74129cb587b58f1202b0",
       "depthai_nodes/algorithms/measure_anything/implementation/scene.py": "c0255f54039e08a1fbe3099d879c4f287a96360544f7a1b1deff91cc0518a0ab",
       "depthai_nodes/algorithms/measure_anything/implementation/scoped-settings.json": "66f029694119c77ddad557bd58257b8743e7f284441d94a317b08fffc5496f10",
-      "depthai_nodes/algorithms/measure_anything/implementation/visibility.py": "d042314beab94946a839e4ec6eb9ca41752f09f42a3ce8d285676d286297fdd3",
+      "depthai_nodes/algorithms/measure_anything/implementation/visibility.py": "46e4bdd9c1ce4c045ccd9a2d7166ecbf6edb89cd19a244301d36135513318be2",
       "depthai_nodes/algorithms/measure_anything/implementation/visualization.html": "d25983f1160f95e3ad770647f681f71543f86b460e885d5a03ed2219fc4df498",
-      "depthai_nodes/algorithms/measure_anything/manifest.py": "84da6fc763a8265d1c7aae15418977c80de9bf743d2d73628a5e4bd9ddf76547",
+      "depthai_nodes/algorithms/measure_anything/manifest.py": "5d31d37e29d9d4b5735a6e7e1ec6fbb6852c717e46625ffc5a3fcde8db47bea1",
       "depthai_nodes/message/measure_anything.py": "293bab0b45df214692f3c4dcc257c9e067b11a24031ef72e96dfdc12448a33c2",
       "depthai_nodes/message/support_plane.py": "0eaeec70dda37d48b3160d1f1a14cffce766f23182289d1b569ffb444f1f44e3",
       "depthai_nodes/node/measure_anything_detector/__init__.py": "4b47171911e6ffae1c0d8ff80128b603f54beadbc65cb3c893ba697db23d530a",
-      "depthai_nodes/node/measure_anything_detector/measure_anything_detector.py": "83b631adb35d51005c9a4321b0415f762d1bdb0aa510870e7b5000366f2631b4",
-      "depthai_nodes/node/measure_anything_detector/scene.py": "ea76f04265b9faa800d7bc184cedc0a131c69355a609c7576db3b07123430927",
+      "depthai_nodes/node/measure_anything_detector/measure_anything_detector.py": "2d69426e7b84d84827daa647dc5aaeceee9cdd60c64e90db23d51355c7423b67",
+      "depthai_nodes/node/measure_anything_detector/scene.py": "3a17cef180e6f4074b716471c85f40965d4932e50bc043c2e87b6820d96c6d38",
       "depthai_nodes/node/measure_anything_dimensioner/__init__.py": "f23c5d006aa7a0e8b0700c2736c6f0e3ee143fd6c56230a6d854bda01be7c371",
-      "depthai_nodes/node/measure_anything_dimensioner/measure_anything_dimensioner.py": "82ec652db75288b999d30fc07ff22a9251fdc803682bb3dd13d3528949176dc9"
+      "depthai_nodes/node/measure_anything_dimensioner/measure_anything_dimensioner.py": "d47cd2872cf2f30f98f93de93a91da0a983bfef1568991e67d6e2c81de0b1f6f"
     },
     "binary_distribution": "No custom native kernels, sources, build flags, or binaries; computation uses NumPy, SciPy, and OpenCV.",
     "native_build_flags": [],
@@ -74,7 +74,8 @@
       "Runtime packaging pins OpenCV-headless 4.10.0.84; reference evaluation and retained port comparisons used 4.12.0.88. Repository CI exercises the runtime, but full reference parity and algorithm accuracy/performance on this dependency override have not been established.",
       "Publish explicitly derived evidence and visualization exports, retaining original checksums and numerical results.",
       "Load the frozen configuration directly from the original scoped-settings.json configuration object instead of shipping a separately serialized configuration.json. Original settings bytes, canonical configuration hash, candidate identity, and factory input are unchanged.",
-      "Document internal computation contracts without changing executable logic or frozen settings."
+      "Document internal computation contracts without changing executable logic or frozen settings.",
+      "Express existing NumPy, OpenCV, SciPy and message contracts for static type checking without changing frozen numerical operations or settings."
     ]
   },
   "visualization": {

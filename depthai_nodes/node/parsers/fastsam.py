@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, cast
 
 import depthai as dai
 import numpy as np
@@ -42,8 +42,8 @@ class FastSAMParser(BaseParser):
         points: tuple[int, int] | None = None,
         point_label: int | None = None,
         bbox: tuple[int, int, int, int] | None = None,
-        yolo_outputs: list[str] = None,
-        mask_outputs: list[str] = None,
+        yolo_outputs: list[str] | None = None,
+        mask_outputs: list[str] | None = None,
         protos_output: str = "protos_output",
     ) -> None:
         """Initializes the parser node.
@@ -276,8 +276,8 @@ class FastSAMParser(BaseParser):
 
         while self.isRunning():
             try:
-                output: dai.NNData = self.input.get()
-            except dai.MessageQueue.QueueException:
+                output: dai.NNData = cast(dai.NNData, self.input.get())
+            except dai.MessageQueue.QueueException:  # pyright: ignore[reportGeneralTypeIssues]  # SDK stub omits Exception base.
                 break  # Pipeline was stopped, no more data
 
             (
@@ -319,8 +319,11 @@ class FastSAMParser(BaseParser):
         outputs_names = sorted([name for name in self.yolo_outputs])
         self._logger.debug(f"Processing input with layers: {outputs_names}")
         outputs_values = [
-            output.getTensor(
-                o, dequantize=True, storageOrder=dai.TensorInfo.StorageOrder.NCHW
+            cast(
+                np.ndarray,
+                output.getTensor(
+                    o, dequantize=True, storageOrder=dai.TensorInfo.StorageOrder.NCHW
+                ),
             ).astype(np.float32)
             for o in outputs_names
         ]
@@ -370,7 +373,7 @@ class FastSAMParser(BaseParser):
 
         Returns:
             A pair of the merged instance mask and the number of selected masks. No
-            selected masks produces a background mask with value -1 and count 0.
+            selected masks produces a uint8 background mask with value 255 and count 0.
 
         Note:
             Uses `depthai_nodes.node.parsers.utils.fastsam.compute_fastsam_mask`; see

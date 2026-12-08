@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, cast
 
 import depthai as dai
 import numpy as np
@@ -82,8 +82,8 @@ class RegressionParser(BaseParser):
         self._logger.debug("RegressionParser run started")
         while self.isRunning():
             try:
-                output: dai.NNData = self.input.get()
-            except dai.MessageQueue.QueueException:
+                output: dai.NNData = cast(dai.NNData, self.input.get())
+            except dai.MessageQueue.QueueException:  # pyright: ignore[reportGeneralTypeIssues]  # SDK stub omits Exception base.
                 break  # Pipeline was stopped
 
             predictions = self.extract(output)
@@ -113,7 +113,9 @@ class RegressionParser(BaseParser):
                 f"Expected 1 output layer, got {len(layers)} layers. Please provide the output_layer_name."
             )
 
-        return output.getTensor(self.output_layer_name, dequantize=True)
+        return cast(
+            np.ndarray, output.getTensor(self.output_layer_name, dequantize=True)
+        )
 
     @staticmethod
     def compute(predictions: np.ndarray) -> list[float]:

@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, cast
 
 import depthai as dai
 import numpy as np
@@ -31,7 +31,7 @@ class SCRFDParser(DetectionParser):
 
     def __init__(
         self,
-        output_layer_names: list[str] = None,
+        output_layer_names: list[str] | None = None,
         conf_threshold: float = 0.5,
         iou_threshold: float = 0.5,
         max_det: int = 100,
@@ -169,8 +169,8 @@ class SCRFDParser(DetectionParser):
         self._logger.debug("SCRFDParser run started")
         while self.isRunning():
             try:
-                output: dai.NNData = self.input.get()
-            except dai.MessageQueue.QueueException:
+                output: dai.NNData = cast(dai.NNData, self.input.get())
+            except dai.MessageQueue.QueueException:  # pyright: ignore[reportGeneralTypeIssues]  # SDK stub omits Exception base.
                 break  # Pipeline was stopped
 
             (
@@ -235,17 +235,17 @@ class SCRFDParser(DetectionParser):
                 )
 
             score_tensor = (
-                output.getTensor(score_layer_name, dequantize=True)
+                cast(np.ndarray, output.getTensor(score_layer_name, dequantize=True))
                 .flatten()
                 .astype(np.float32)
             )
             bbox_tensor = (
-                output.getTensor(bbox_layer_name, dequantize=True)
+                cast(np.ndarray, output.getTensor(bbox_layer_name, dequantize=True))
                 .reshape(len(score_tensor), 4)
                 .astype(np.float32)
             )
             kps_tensor = (
-                output.getTensor(kps_layer_name, dequantize=True)
+                cast(np.ndarray, output.getTensor(kps_layer_name, dequantize=True))
                 .reshape(len(score_tensor), 10)
                 .astype(np.float32)
             )

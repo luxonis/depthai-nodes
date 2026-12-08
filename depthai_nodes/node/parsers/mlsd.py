@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, cast
 
 import depthai as dai
 import numpy as np
@@ -161,8 +161,8 @@ class MLSDParser(BaseParser):
 
         while self.isRunning():
             try:
-                output: dai.NNData = self.input.get()
-            except dai.MessageQueue.QueueException:
+                output: dai.NNData = cast(dai.NNData, self.input.get())
+            except dai.MessageQueue.QueueException:  # pyright: ignore[reportGeneralTypeIssues]  # SDK stub omits Exception base.
                 break  # Pipeline was stopped
 
             tpMap, heat_np = self.extract(output)
@@ -187,14 +187,17 @@ class MLSDParser(BaseParser):
             order.
         """
         self._logger.debug(f"Processing input with layers: {output.getAllLayerNames()}")
-        tpMap = output.getTensor(
-            self.output_layer_tpmap,
-            dequantize=True,
-            storageOrder=dai.TensorInfo.StorageOrder.NCHW,
+        tpMap = cast(
+            np.ndarray,
+            output.getTensor(
+                self.output_layer_tpmap,
+                dequantize=True,
+                storageOrder=dai.TensorInfo.StorageOrder.NCHW,
+            ),
         ).astype(np.float32)
-        heat_np = output.getTensor(self.output_layer_heat, dequantize=True).astype(
-            np.float32
-        )
+        heat_np = cast(
+            np.ndarray, output.getTensor(self.output_layer_heat, dequantize=True)
+        ).astype(np.float32)
         return tpMap, heat_np
 
     @staticmethod

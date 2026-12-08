@@ -100,3 +100,44 @@ def test_copy_native_segmentation_mask():
 
     if hasattr(msg, "getLabels"):
         assert msg_copy.getLabels() == msg.getLabels()
+
+
+def test_copy_spatial_detection_preserves_keypoint_coordinates():
+    source = dai.SpatialImgDetection()
+    source.setBoundingBox(
+        dai.RotatedRect(dai.Point2f(0.5, 0.5), dai.Size2f(0.4, 0.4), 0)
+    )
+    source.setKeypoints(
+        [
+            dai.SpatialKeypoint(
+                imageCoordinates=dai.Point3f(0.2, 0.3, 0.0),
+                spatialCoordinates=dai.Point3f(10.0, 20.0, 30.0),
+                confidence=0.9,
+                label=2,
+                labelName="wrist",
+            )
+        ]
+    )
+    source.spatialCoordinates = dai.Point3f(100.0, 200.0, 300.0)
+
+    copied = copy_message(source)
+
+    assert isinstance(copied, dai.SpatialImgDetection)
+    assert copied is not source
+    keypoint = copied.getKeypoints()[0]
+    assert (keypoint.imageCoordinates.x, keypoint.imageCoordinates.y) == pytest.approx(
+        (0.2, 0.3)
+    )
+    assert (
+        keypoint.spatialCoordinates.x,
+        keypoint.spatialCoordinates.y,
+        keypoint.spatialCoordinates.z,
+    ) == (10.0, 20.0, 30.0)
+    assert keypoint.confidence == pytest.approx(0.9)
+    assert keypoint.label == 2
+    assert keypoint.labelName == "wrist"
+    assert copied.spatialCoordinates.z == 300.0
+
+    keypoint.spatialCoordinates = dai.Point3f(1.0, 2.0, 3.0)
+    copied.setKeypoints([keypoint])
+    assert source.getKeypoints()[0].spatialCoordinates.z == 30.0

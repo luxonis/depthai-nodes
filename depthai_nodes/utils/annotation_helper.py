@@ -1,4 +1,5 @@
 from datetime import timedelta
+from typing import cast
 
 import depthai as dai
 import numpy as np
@@ -100,15 +101,17 @@ class AnnotationHelper:
             if not closed
             else dai.PointsAnnotationType.LINE_LOOP
         )
-        if not all(isinstance(pt, dai.Point2f) for pt in points):
-            points = [self._create_point(pt) for pt in points]
+        native_points = [
+            pt if isinstance(pt, dai.Point2f) else self._create_point(pt)
+            for pt in points
+        ]
         if not isinstance(outline_color, dai.Color):
             outline_color = self._create_color(outline_color)
         if fill_color and not isinstance(fill_color, dai.Color):
             fill_color = self._create_color(fill_color)
 
         points_annot = self._create_points_annotation(
-            points, outline_color, fill_color, points_type
+            native_points, outline_color, fill_color, points_type
         )
         points_annot.thickness = thickness
         self.annotation.points.append(points_annot)
@@ -131,12 +134,14 @@ class AnnotationHelper:
             self
         """
         # TODO: Visualizer currently does not show dai.PointsAnnotationType.POINTS
-        if not all(isinstance(pt, dai.Point2f) for pt in points):
-            points = [self._create_point(pt) for pt in points]
+        native_points = [
+            pt if isinstance(pt, dai.Point2f) else self._create_point(pt)
+            for pt in points
+        ]
         if not isinstance(color, dai.Color):
             color = self._create_color(color)
         points_annot = self._create_points_annotation(
-            points, color, None, dai.PointsAnnotationType.POINTS
+            native_points, color, None, dai.PointsAnnotationType.POINTS
         )
         points_annot.thickness = thickness
         self.annotation.points.append(points_annot)
@@ -314,7 +319,7 @@ class AnnotationHelper:
         annotations_msg = self.build(source.getTimestamp(), source.getSequenceNum())
         annotations_msg.setBufferMetadataFrom(source)
         if hasattr(source, "getTransformation"):
-            transformation = source.getTransformation()
+            transformation = cast(dai.Transformable, source).getTransformation()
             if transformation is not None:
                 annotations_msg.setTransformation(transformation)
         return annotations_msg

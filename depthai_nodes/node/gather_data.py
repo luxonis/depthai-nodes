@@ -6,6 +6,7 @@ from typing import (
     Generic,
     Protocol,
     TypeVar,
+    cast,
     runtime_checkable,
 )
 
@@ -209,9 +210,10 @@ class GatherData(dai.node.ThreadedHostNode, Generic[TReference, TGathered]):
 
         while self.isRunning():
             try:
-                data: TGathered = self._data_input.tryGet()  # noqa
-                reference: TReference = self._reference_input.tryGet()  # noqa
-            except dai.MessageQueue.QueueException as e:
+                data = cast(TGathered | None, self._data_input.tryGet())
+                reference = cast(TReference | None, self._reference_input.tryGet())
+            # DepthAI declares QueueException as a variable instead of an exception class.
+            except dai.MessageQueue.QueueException as e:  # pyright: ignore[reportGeneralTypeIssues]
                 self._logger.error(
                     f"GatherData failed to read data from queues. Exception: {e}"
                 )
@@ -333,6 +335,7 @@ class GatherData(dai.node.ThreadedHostNode, Generic[TReference, TGathered]):
             self._unmatched_data.remove(matched)
 
     def _timestamps_in_tolerance(self, timestamp1: float, timestamp2: float) -> bool:
+        assert self._camera_fps is not None
         difference = abs(timestamp1 - timestamp2)
         return difference < (1 / self._camera_fps / self.FPS_TOLERANCE_DIVISOR)
 

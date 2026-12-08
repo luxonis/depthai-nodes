@@ -1,3 +1,5 @@
+from typing import cast
+
 import cv2
 import depthai as dai
 import numpy as np
@@ -159,6 +161,8 @@ class ApplyColormap(BaseHostNode):
 
         if isinstance(msg_copy, dai.ImgDetections):
             mask = msg_copy.getCvSegmentationMask()
+            if mask is None:
+                raise ValueError("ImgDetections must contain a segmentation mask.")
             mask = np.where(mask == 255, 0, mask + 1)
             return mask
 
@@ -195,7 +199,7 @@ class ApplyColormap(BaseHostNode):
         frame.setCvFrame(color_map, self._img_frame_type)
         frame.setBufferMetadataFrom(src_frame)
 
-        transformation = src_frame.getTransformation()
+        transformation = cast(dai.Transformable, src_frame).getTransformation()
         if transformation is not None:
             frame.setTransformation(transformation)
 

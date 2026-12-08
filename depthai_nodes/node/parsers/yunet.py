@@ -1,5 +1,5 @@
-from collections.abc import Callable
-from typing import Any
+from collections.abc import Callable, Sequence
+from typing import Any, cast
 
 import depthai as dai
 import numpy as np
@@ -39,10 +39,10 @@ class YuNetParser(DetectionParser):
         conf_threshold: float = 0.8,
         iou_threshold: float = 0.3,
         max_det: int = 5000,
-        input_size: tuple[int, int] = None,
-        loc_output_layer_name: str = None,
-        conf_output_layer_name: str = None,
-        iou_output_layer_name: str = None,
+        input_size: tuple[int, int] | None = None,
+        loc_output_layer_name: str | None = None,
+        conf_output_layer_name: str | None = None,
+        iou_output_layer_name: str | None = None,
     ) -> None:
         """Initializes the parser node.
 
@@ -177,6 +177,8 @@ class YuNetParser(DetectionParser):
 
     def _get_cached_anchors(self):
         """Get cached anchors or generate new ones if input_size changed."""
+        if self.input_size is None:
+            raise ValueError("Input size must be specified!")
         if self._cached_anchors is None or self._cached_input_size != self.input_size:
             self._cached_anchors = generate_anchors(self.input_size)
             self._cached_input_size = self.input_size
@@ -189,10 +191,12 @@ class YuNetParser(DetectionParser):
         or the node stops.
         """
         self._logger.debug("YuNetParser run started")
+        if self.input_size is None:
+            raise ValueError("Input size must be specified!")
         while self.isRunning():
             try:
-                output: dai.NNData = self.input.get()
-            except dai.MessageQueue.QueueException:
+                output: dai.NNData = cast(dai.NNData, self.input.get())
+            except dai.MessageQueue.QueueException:  # pyright: ignore[reportGeneralTypeIssues]  # SDK stub omits Exception base.
                 break  # Pipeline was stopped
 
             loc, conf, iou = self.extract(output)
@@ -232,7 +236,10 @@ class YuNetParser(DetectionParser):
 
         if self.loc_output_layer_name:
             try:
-                loc = output.getTensor(self.loc_output_layer_name, dequantize=True)
+                loc = cast(
+                    np.ndarray,
+                    output.getTensor(self.loc_output_layer_name, dequantize=True),
+                )
             except KeyError as err:
                 raise ValueError(
                     f"Layer {self.loc_output_layer_name} not found in the model output."
@@ -250,11 +257,17 @@ class YuNetParser(DetectionParser):
                     "Multiple loc layer candidates found in the model output."
                 )
             self.loc_output_layer_name = loc_output_layer_name_candidates[0]
-            loc = output.getTensor(self.loc_output_layer_name, dequantize=True)
+            loc = cast(
+                np.ndarray,
+                output.getTensor(self.loc_output_layer_name, dequantize=True),
+            )
 
         if self.conf_output_layer_name:
             try:
-                conf = output.getTensor(self.conf_output_layer_name, dequantize=True)
+                conf = cast(
+                    np.ndarray,
+                    output.getTensor(self.conf_output_layer_name, dequantize=True),
+                )
             except KeyError as err:
                 raise ValueError(
                     f"Layer {self.conf_output_layer_name} not found in the model output."
@@ -272,11 +285,17 @@ class YuNetParser(DetectionParser):
                     "Multiple conf layer candidates found in the model output."
                 )
             self.conf_output_layer_name = conf_output_layer_name_candidates[0]
-            conf = output.getTensor(self.conf_output_layer_name, dequantize=True)
+            conf = cast(
+                np.ndarray,
+                output.getTensor(self.conf_output_layer_name, dequantize=True),
+            )
 
         if self.iou_output_layer_name:
             try:
-                iou = output.getTensor(self.iou_output_layer_name, dequantize=True)
+                iou = cast(
+                    np.ndarray,
+                    output.getTensor(self.iou_output_layer_name, dequantize=True),
+                )
             except KeyError as err:
                 raise ValueError(
                     f"Layer {self.iou_output_layer_name} not found in the model output."
@@ -294,7 +313,10 @@ class YuNetParser(DetectionParser):
                     "Multiple iou layer candidates found in the model output."
                 )
             self.iou_output_layer_name = iou_output_layer_name_candidates[0]
-            iou = output.getTensor(self.iou_output_layer_name, dequantize=True)
+            iou = cast(
+                np.ndarray,
+                output.getTensor(self.iou_output_layer_name, dequantize=True),
+            )
 
         return loc, conf, iou
 
@@ -310,7 +332,7 @@ class YuNetParser(DetectionParser):
         max_det: int,
         anchors: np.ndarray,
         label_names: list[str] | None = None,
-        nms_fn: Callable[..., np.ndarray],
+        nms_fn: Callable[..., Sequence[int] | np.ndarray],
         top_left_wh_to_xywh_fn: Callable[[np.ndarray], np.ndarray],
     ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, list[str] | None]:
         """Compute parser results from extracted tensors without sending messages.

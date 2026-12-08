@@ -1,9 +1,29 @@
 import copy
+from typing import Protocol, TypeVar, cast, overload
 
 import depthai as dai
 
+_T = TypeVar("_T")
+_T_co = TypeVar("_T_co", covariant=True)
+_DetectionT = TypeVar("_DetectionT", bound=dai.ImgDetection | dai.SpatialImgDetection)
 
-def copy_message(msg: dai.Buffer) -> dai.Buffer:
+
+class _Copyable(Protocol[_T_co]):
+    def copy(self) -> _T_co:
+        ...
+
+
+@overload
+def copy_message(msg: _Copyable[_T]) -> _T:
+    ...
+
+
+@overload
+def copy_message(msg: _T) -> _T:
+    ...
+
+
+def copy_message(msg: object) -> object:
     """Copy a DepthAI message using the first supported copying strategy.
 
     Prefer the message's native ``copy()`` method, then the supported custom
@@ -22,7 +42,7 @@ def copy_message(msg: dai.Buffer) -> dai.Buffer:
 
     # 1st attempt: native .copy() method
     if hasattr(msg, "copy"):
-        return msg.copy()
+        return cast(_Copyable[object], msg).copy()
 
     # 2nd attempt: custom copy implementation
     try:
@@ -37,23 +57,24 @@ def copy_message(msg: dai.Buffer) -> dai.Buffer:
         raise TypeError(f"Copying of message type {type(msg)} is not supported.") from e
 
 
-def _copy(msg: dai.Buffer) -> dai.Buffer | object:
-    def _copy_metadata(msg: dai.Buffer) -> dai.Buffer:
+def _copy(msg: object) -> object:
+    def _copy_metadata(msg: _T) -> _T:
         msg_type = type(msg)
         msg_copy = msg_type()
         if isinstance(msg, dai.Buffer):
-            msg_copy.setBufferMetadataFrom(msg)
+            cast(dai.Buffer, msg_copy).setBufferMetadataFrom(msg)
         else:
-            if hasattr(msg, "getSequenceNum"):
-                msg_copy.setSequenceNum(msg.getSequenceNum())
-            if hasattr(msg, "getTimestamp"):
-                msg_copy.setTimestamp(msg.getTimestamp())
-            if hasattr(msg, "getTimestampDevice"):
-                msg_copy.setTimestampDevice(msg.getTimestampDevice())
+            for getter, setter in (
+                ("getSequenceNum", "setSequenceNum"),
+                ("getTimestamp", "setTimestamp"),
+                ("getTimestampDevice", "setTimestampDevice"),
+            ):
+                if hasattr(msg, getter):
+                    getattr(msg_copy, setter)(getattr(msg, getter)())
         if hasattr(msg, "getTransformation"):
-            transformation = msg.getTransformation()
+            transformation = cast(dai.Transformable, msg).getTransformation()
             if transformation is not None:
-                msg_copy.setTransformation(transformation)
+                cast(dai.Transformable, msg_copy).setTransformation(transformation)
         return msg_copy
 
     def _copy_img_frame(img_frame: dai.ImgFrame) -> dai.ImgFrame:
@@ -72,19 +93,36 @@ def _copy(msg: dai.Buffer) -> dai.Buffer | object:
         return segmentation_mask_copy
 
     def _copy_img_detection(
-        img_det: dai.ImgDetection | dai.SpatialImgDetection,
-    ) -> dai.ImgDetection | dai.SpatialImgDetection:
+        img_det: _DetectionT,
+    ) -> _DetectionT:
         assert isinstance(img_det, (dai.ImgDetection, dai.SpatialImgDetection))
         img_det_copy = _copy_metadata(img_det)
         assert isinstance(img_det_copy, (dai.ImgDetection, dai.SpatialImgDetection))
         if isinstance(img_det, dai.SpatialImgDetection):
+            assert isinstance(img_det_copy, dai.SpatialImgDetection)
             img_det_copy.spatialCoordinates = img_det.spatialCoordinates
             img_det_copy.boundingBoxMapping = img_det.boundingBoxMapping
         img_det_copy.label = img_det.label
         img_det_copy.labelName = img_det.labelName
         img_det_copy.confidence = img_det.confidence
         img_det_copy.setBoundingBox(_copy_rotated_rect(img_det.getBoundingBox()))
-        img_det_copy.setKeypoints(_copy_keypoints(img_det.getKeypoints()))
+        if isinstance(img_det, dai.SpatialImgDetection):
+            assert isinstance(img_det_copy, dai.SpatialImgDetection)
+            img_det_copy.setKeypoints(
+                [
+                    dai.SpatialKeypoint(
+                        imageCoordinates=_copy_point3f(keypoint.imageCoordinates),
+                        spatialCoordinates=_copy_point3f(keypoint.spatialCoordinates),
+                        confidence=keypoint.confidence,
+                        label=keypoint.label,
+                        labelName=keypoint.labelName,
+                    )
+                    for keypoint in img_det.getKeypoints()
+                ]
+            )
+        else:
+            assert isinstance(img_det_copy, dai.ImgDetection)
+            img_det_copy.setKeypoints(_copy_keypoints(img_det.getKeypoints()))
         img_det_copy.setEdges(copy.deepcopy(img_det.getEdges()))
         return img_det_copy
 
@@ -98,9 +136,14 @@ def _copy(msg: dai.Buffer) -> dai.Buffer | object:
             masks = img_dets.getCvSegmentationMask()
             if masks is not None:
                 img_dets_copy.setCvSegmentationMask(masks)
-        img_dets_copy.detections = [
-            _copy_img_detection(img_det) for img_det in img_dets.detections
-        ]
+            img_dets_copy.detections = [
+                _copy_img_detection(img_det) for img_det in img_dets.detections
+            ]
+        else:
+            assert isinstance(img_dets_copy, dai.SpatialImgDetections)
+            img_dets_copy.detections = [
+                _copy_img_detection(img_det) for img_det in img_dets.detections
+            ]
         return img_dets_copy
 
     def _copy_keypoints(keypoints: list[dai.Keypoint]) -> list[dai.Keypoint]:
@@ -154,12 +197,12 @@ def _copy(msg: dai.Buffer) -> dai.Buffer | object:
         )
 
     def _copy_beta_message(msg: dai.Buffer) -> dai.Buffer:
-        msg_copy = _copy_metadata(msg)
-
         if isinstance(msg, dai.beta.Classifications):
+            msg_copy = _copy_metadata(msg)
             msg_copy.classes = list(msg.classes)
             msg_copy.scores = msg.scores.copy()
         elif isinstance(msg, dai.beta.Clusters):
+            msg_copy = _copy_metadata(msg)
             clusters = []
             for cluster in msg.clusters:
                 cluster_copy = dai.beta.Cluster()
@@ -170,10 +213,12 @@ def _copy(msg: dai.Buffer) -> dai.Buffer | object:
                 clusters.append(cluster_copy)
             msg_copy.clusters = clusters
         elif isinstance(msg, dai.beta.Keypoints):
+            msg_copy = _copy_metadata(msg)
             msg_copy.setKeypoints(
                 _copy_keypoints(msg.getKeypoints()), copy.deepcopy(msg.getEdges())
             )
         elif isinstance(msg, dai.beta.Lines):
+            msg_copy = _copy_metadata(msg)
             lines = []
             for line in msg.lines:
                 line_copy = dai.beta.Line()
@@ -183,10 +228,12 @@ def _copy(msg: dai.Buffer) -> dai.Buffer | object:
                 lines.append(line_copy)
             msg_copy.lines = lines
         elif isinstance(msg, dai.beta.Map2D):
+            msg_copy = _copy_metadata(msg)
             map_array = msg.getMap()
             if map_array.size > 0:
                 msg_copy.setMap(map_array.copy())
         elif isinstance(msg, dai.beta.Predictions):
+            msg_copy = _copy_metadata(msg)
             predictions = []
             for prediction in msg.predictions:
                 prediction_copy = dai.beta.Prediction()
