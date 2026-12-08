@@ -338,11 +338,11 @@ class Visibility:
         height, width = view.image.shape[:2]
         cell = self.depth_cell_px
         shape = ((height + cell - 1) // cell, (width + cell - 1) // cell)
-        parcel_depth = (
-            _depth_grid(view, cast(NDArray, points), shape, cell)
-            if grids is None
-            else grids[0]
-        )
+        if grids is None:
+            assert points is not None, "Uncached visibility requires candidate points"
+            parcel_depth = _depth_grid(view, points, shape, cell)
+        else:
+            parcel_depth = grids[0]
         occupied = np.isfinite(parcel_depth)
         if not occupied.any():
             return "uncertain"
@@ -396,8 +396,8 @@ class Visibility:
             return "uncertain"
 
         if grids is None:
-            xyz = cast(NDArray, xyz)
-            member = cast(NDArray, member)
+            assert xyz is not None, "Uncached visibility requires the source cloud"
+            assert member is not None, "Uncached visibility requires membership"
             outside_depth = np.full(shape, np.inf, dtype=np.float32)
             foreground_depth = np.full_like(outside_depth, np.inf)
             for start in range(0, len(xyz), _CHUNK_POINTS):

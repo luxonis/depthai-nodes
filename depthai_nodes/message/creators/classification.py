@@ -188,6 +188,6 @@ def create_classification_sequence_message(
     classification_msg = dai.beta.Classifications()
 
     classification_msg.classes = class_list
-    classification_msg.scores = score_list
+    classification_msg.scores = score_list  # pyright: ignore[reportAttributeAccessIssue]  # DepthAI 3.12 uses a malformed ndarray stub; fixed in 3.13.
 
     return classification_msg

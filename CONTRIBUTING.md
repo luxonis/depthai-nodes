@@ -4,7 +4,7 @@ This guide covers setting up a development environment, adding parsers, and vali
 
 ## Development setup
 
-Use Python 3.12 for development. The package requires Python 3.10 or newer,
+Use Python 3.12 (`.python-version`) for development. The package requires Python 3.10 or newer,
 and CI tests Python 3.10, 3.12, and 3.14.
 
 Clone the repository and run these commands from its root, preferably in a virtual environment:
@@ -23,19 +23,15 @@ pre-commit run --all-files
 
 ## Type checking
 
-Pyright checks `depthai_nodes` in basic mode, targeting Python 3.10, the minimum
-supported version. The CI type-check job runs on Python 3.12 and fails on errors
-or warnings. Reproduce it in your activated development environment:
+Install the optional dependencies before running Pyright:
 
 ```bash
 python -m pip install -e ".[dev,box-measurement,measure-anything]"
 python -m pyright --warnings
 ```
 
-Keep type annotations consistent with runtime behavior. At SDK boundaries, narrow
-message types or use a precise cast when the pipeline guarantees the concrete type.
-Only use diagnostic-specific ignores for verified upstream typing limitations,
-with a comment explaining the limitation. Do not disable checks project-wide.
+CI checks minimum/default Python against minimum/latest stable DepthAI. Use the
+exact versions shown in the CI job name when reproducing a failure.
 
 ## Developing parsers
 

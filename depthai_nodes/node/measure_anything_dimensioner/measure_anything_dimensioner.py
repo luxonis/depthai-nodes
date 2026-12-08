@@ -1,7 +1,5 @@
 """Per-frame detection fits against the detector's exact plane snapshot."""
 
-from typing import cast
-
 import depthai as dai
 import numpy as np
 
@@ -12,7 +10,6 @@ from depthai_nodes.message.measure_anything import (
     MeasureAnythingMeasurement,
     MeasureAnythingMeasurements,
 )
-from depthai_nodes.message.support_plane import SupportPlane
 
 
 class MeasureAnythingDimensioner(dai.node.HostNode):
@@ -98,7 +95,9 @@ class MeasureAnythingDimensioner(dai.node.HostNode):
             failure = detections.failure_code
         else:
             try:
-                plane = cast(SupportPlane, detections.plane)
+                plane = detections.plane
+                if plane is None:
+                    raise ValueError("A successful detection frame requires a plane")
                 supportPlane = algorithm.SupportPlane(
                     plane.normal,
                     plane.offset_mm,
