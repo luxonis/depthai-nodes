@@ -55,7 +55,7 @@ python3.12 -m venv venv
 source venv/bin/activate
 
 python -m pip install --upgrade pip
-pip install -e .
+pip install -e ".[headless]"
 pip install -r requirements-dev.txt
 
 # Install depthai with required indexes

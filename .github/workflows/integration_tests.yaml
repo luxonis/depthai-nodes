@@ -9,6 +9,8 @@ on:
       - 'tests/**'
       - pyproject.toml
       - requirements.txt
+      - requirements-headless.txt
+      - requirements-gui.txt
       - requirements-dev.txt
       - requirements-measure-anything.txt
       - .gitattributes
@@ -40,11 +42,11 @@ jobs:
         cache: pip
 
     - name: Install package
-      run: pip install -e ".[dev]"
+      run: pip install -e ".[headless,dev]"
 
     - name: Install frozen measurement dependencies
       if: matrix.python-version != '3.14'
-      run: pip install -e ".[measure-anything]"
+      run: pip install -e ".[headless,measure-anything]"
 
     - name: Run integration tests
       env:

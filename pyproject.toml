@@ -33,8 +33,14 @@ include = ["depthai_nodes*"]
 
 [tool.setuptools.dynamic]
 dependencies = { file = ["requirements.txt"] }
-optional-dependencies = { dev = { file = ["requirements-dev.txt"] }, box-measurement = { file = ["requirements-box-measurement.txt"] }, measure-anything = { file = ["requirements-measure-anything.txt"] } }
 version = {attr = "depthai_nodes.__version__"}
+
+[tool.setuptools.dynamic.optional-dependencies]
+headless = { file = ["requirements-headless.txt"] }
+gui = { file = ["requirements-gui.txt"] }
+dev = { file = ["requirements-dev.txt"] }
+box-measurement = { file = ["requirements-box-measurement.txt"] }
+measure-anything = { file = ["requirements-measure-anything.txt"] }
 
 [tool.ruff]
 target-version = "py310"

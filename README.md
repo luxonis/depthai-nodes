@@ -33,18 +33,23 @@ For complete Python API documentation, see the [DepthAINodes documentation and A
 Requires Python 3.10 or newer. We use Python 3.12 for development and release
 builds, and CI tests Python 3.10, 3.12, and 3.14.
 
-Install from PyPI:
+Install from PyPI with core OpenCV for servers and the web Visualizer:
 
 ```bash
-pip install depthai-nodes
+pip install "depthai-nodes[headless]"
 ```
+
+Use `depthai-nodes[gui]` instead for native OpenCV windows (`cv2.imshow`).
+If your application supplies its own compatible OpenCV, including contrib,
+install `depthai-nodes` without an OpenCV extra.
+Install only one OpenCV distribution per environment.
 
 ### Box measurement
 
 The box measurement and support plane nodes need open3d. Install it with the `box-measurement` extra:
 
 ```bash
-pip install "depthai-nodes[box-measurement]"
+pip install "depthai-nodes[headless,box-measurement]"
 ```
 
 On Debian or Ubuntu, open3d also needs system libraries that minimal images such as Docker containers and CI runners often lack:
@@ -60,7 +65,7 @@ open3d 0.20 publishes Linux wheels only for glibc 2.35 or newer, such as Debian 
 Install the dependencies for `MeasureAnythingDetector` and `MeasureAnythingDimensioner` with the `measure-anything` extra:
 
 ```bash
-pip install "depthai-nodes[measure-anything]"
+pip install "depthai-nodes[headless,measure-anything]"
 ```
 
 See the [interactive algorithm guide](depthai_nodes/algorithms/measure_anything/implementation/visualization.html)
@@ -75,7 +80,7 @@ Install from source:
 ```bash
 git clone https://github.com/luxonis/depthai-nodes.git
 cd depthai-nodes
-pip install .
+pip install ".[headless]"
 ```
 
 ## 📦 Content
