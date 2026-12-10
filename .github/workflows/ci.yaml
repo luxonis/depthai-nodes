@@ -11,6 +11,8 @@ on:
       - '**/*.md'
       - pyproject.toml
       - requirements.txt
+      - requirements-headless.txt
+      - requirements-gui.txt
       - requirements-dev.txt
       - requirements-box-measurement.txt
       - requirements-measure-anything.txt
@@ -64,7 +66,7 @@ jobs:
         cache: pip
 
     - name: Install package and type-checking dependencies
-      run: python -m pip install -e ".[dev,box-measurement,measure-anything]" "depthai==${{ matrix.depthai }}"
+      run: python -m pip install -e ".[headless,dev,box-measurement,measure-anything]" "depthai==${{ matrix.depthai }}"
 
     - name: Run Pyright
       run: python -m pyright --warnings
@@ -135,11 +137,11 @@ jobs:
       run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libgomp1
 
     - name: Install package
-      run: pip install -e ".[dev,box-measurement]"
+      run: pip install -e ".[headless,dev,box-measurement]"
 
     - name: Install frozen measurement dependencies
       if: matrix.python-version != '3.14'
-      run: pip install -e ".[measure-anything]"
+      run: pip install -e ".[headless,measure-anything]"
 
     - name: Run tests
       env:

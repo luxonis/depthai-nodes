@@ -10,7 +10,7 @@ and CI tests Python 3.10, 3.12, and 3.14.
 Clone the repository and run these commands from its root, preferably in a virtual environment:
 
 ```bash
-python -m pip install -e .
+python -m pip install -e ".[headless]"
 python -m pip install -r requirements-dev.txt
 pre-commit install
 ```
@@ -26,7 +26,7 @@ pre-commit run --all-files
 Install the optional dependencies before running Pyright:
 
 ```bash
-python -m pip install -e ".[dev,box-measurement,measure-anything]"
+python -m pip install -e ".[headless,dev,box-measurement,measure-anything]"
 python -m pyright --warnings
 ```
 
@@ -103,9 +103,9 @@ Run from the repository root:
 pytest tests/unittests
 ```
 
-Install the extra with `pip install -e ".[dev,box-measurement]"` to run all box measurement tests. Without open3d, the tests in modules that call `pytest.importorskip("open3d")` are skipped. The message, box detector, and missing-open3d import tests still run.
+Install the extra with `pip install -e ".[headless,dev,box-measurement]"` to run all box measurement tests. Without open3d, the tests in modules that call `pytest.importorskip("open3d")` are skipped. The message, box detector, and missing-open3d import tests still run.
 
-For MeasureAnything tests, install `pip install -e ".[dev,measure-anything]"`.
+For MeasureAnything tests, install `pip install -e ".[headless,dev,measure-anything]"`.
 The frozen measurement dependencies do not support Python 3.14. CI runs these
 tests on Python 3.10 and 3.12, and the remaining unit tests also run on Python 3.14.
 

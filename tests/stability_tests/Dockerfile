@@ -17,7 +17,7 @@ RUN git clone https://github.com/luxonis/depthai-nodes.git
 WORKDIR /app/depthai-nodes
 
 # Install the depthai-nodes package
-RUN pip install -e .
+RUN pip install -e ".[headless]"
 
 # Install the development requirements
 RUN pip install -r requirements-dev.txt
