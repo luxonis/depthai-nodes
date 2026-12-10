@@ -1,3 +1,9 @@
+import os
+
+# Default Zoo health checks to 10 seconds (milliseconds), preserving overrides.
+os.environ.setdefault("DEPTHAI_ZOO_INTERNET_CHECK_TIMEOUT", "10000")
+
+
 def pytest_addoption(parser):
     parser.addoption("--nn_archive_path", default="", type=str, help="NN archive path")
     parser.addoption("--model", default="", type=str, help="Model from the ZOO.")
