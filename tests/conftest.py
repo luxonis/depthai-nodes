@@ -1,7 +1,7 @@
 import os
 
-# Allow slow Zoo health checks in CI; the timeout is in milliseconds.
-os.environ["DEPTHAI_ZOO_INTERNET_CHECK_TIMEOUT"] = "10000"
+# Default Zoo health checks to 10 seconds (milliseconds), preserving overrides.
+os.environ.setdefault("DEPTHAI_ZOO_INTERNET_CHECK_TIMEOUT", "10000")
 
 
 def pytest_addoption(parser):
