@@ -1,3 +1,9 @@
+import os
+
+# Allow slow Zoo health checks in CI; the timeout is in milliseconds.
+os.environ["DEPTHAI_ZOO_INTERNET_CHECK_TIMEOUT"] = "10000"
+
+
 def pytest_addoption(parser):
     parser.addoption("--nn_archive_path", default="", type=str, help="NN archive path")
     parser.addoption("--model", default="", type=str, help="Model from the ZOO.")
