@@ -117,6 +117,10 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
         python-version: ['3.12', '3.10', '3.14']
+        include:
+          - os: ubuntu-latest
+            python-version: '3.10'
+            numpy-version: '2.0.0'
 
     runs-on: ${{ matrix.os }}
 
@@ -137,15 +141,15 @@ jobs:
       run: sudo apt-get update && sudo apt-get install -y libegl1 libgl1 libgomp1
 
     - name: Install package
-      run: pip install -e ".[headless,dev,box-measurement]"
+      run: pip install -e ".[headless,dev,box-measurement]" ${{ matrix.numpy-version && format('numpy=={0}', matrix.numpy-version) || '' }}
 
     - name: Install frozen measurement dependencies
-      if: matrix.python-version != '3.14'
+      if: matrix.python-version != '3.14' && matrix.numpy-version != '2.0.0'
       run: pip install -e ".[headless,measure-anything]"
 
     - name: Run tests
       env:
-        PYTEST_ADDOPTS: ${{ matrix.python-version == '3.14' && '--ignore=tests/measure_anything_reference --ignore=tests/unittests/test_measure_anything_algorithm --ignore=tests/unittests/test_measure_anything_nodes' || '' }}
+        PYTEST_ADDOPTS: ${{ (matrix.python-version == '3.14' || matrix.numpy-version == '2.0.0') && '--ignore=tests/measure_anything_reference --ignore=tests/unittests/test_measure_anything_algorithm --ignore=tests/unittests/test_measure_anything_nodes' || '' }}
       run: pytest -m "not e2e" --cov=depthai_nodes --cov-report=xml --junitxml=junit.xml -o junit_family=legacy
 
     - name: Upload results to Codecov
