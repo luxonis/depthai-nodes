@@ -1,4 +1,4 @@
-"""DepthAI message conversion into the frozen MeasureAnything computation types."""
+"""DepthAI message conversion into the bundled MeasureAnything computation types."""
 
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ from depthai_nodes.algorithms.measure_anything import (
     Vec3,
 )
 from depthai_nodes.algorithms.measure_anything import SupportPlane as AlgorithmPlane
+from depthai_nodes.algorithms.measure_anything.implementation.scene import CameraDomain
 from depthai_nodes.message.measure_anything import _MeasureAnythingSourceTiming
 from depthai_nodes.message.support_plane import SupportPlane
 
@@ -92,6 +93,40 @@ def _pose_to_reference(metadata: dai.ImgTransformation):
         raise SceneInputError("invalid_camera_metadata") from exc
 
 
+def _calibration(metadata, pose):
+    intrinsics = np.asarray(metadata.getIntrinsicMatrix(), dtype=np.float64)
+    coefficients = np.asarray(metadata.getDistortionCoefficients(), dtype=np.float64)
+    if (
+        intrinsics.shape != (3, 3)
+        or not np.isfinite(intrinsics).all()
+        or np.linalg.det(intrinsics) == 0
+        or coefficients.ndim != 1
+        or not np.isfinite(coefficients).all()
+    ):
+        raise SceneInputError("invalid_camera_metadata")
+    model = metadata.getDistortionModel()
+    if model == dai.CameraModel.Perspective and len(coefficients) in (
+        0,
+        4,
+        5,
+        8,
+        12,
+        14,
+    ):
+        distortion = "perspective"
+    elif model == dai.CameraModel.Fisheye and len(coefficients) == 4:
+        distortion = "fisheye"
+    else:
+        raise SceneInputError("unsupported_distortion_model")
+    referenceToCamera = np.linalg.inv(pose)
+    return (
+        cast(Matrix3, tuple(map(tuple, intrinsics.tolist()))),
+        distortion,
+        tuple(coefficients.tolist()),
+        cast(Matrix4, tuple(map(tuple, referenceToCamera.tolist()))),
+    )
+
+
 def prepare_scene(
     pointCloud: dai.PointCloudData,
     color: dai.ImgFrame,
@@ -120,7 +155,12 @@ def prepare_scene(
     if xyz.ndim != 2 or xyz.shape[1] != 3 or not np.isfinite(xyz).all():
         raise SceneInputError("invalid_point_cloud")
     xyz.flags.writeable = False
-    reference, _ = _pose_to_reference(pointCloud.getTransformation())
+    depth = pointCloud.getTransformation()
+    reference, pose = _pose_to_reference(depth)
+    width, height = depth.getSize()
+    if width <= 0 or height <= 0:
+        raise SceneInputError("invalid_depth_grid")
+    domain = CameraDomain("depth", width, height, *_calibration(depth, pose))
     frame = f"{reference[0]}/{reference[1].name}"
     views = []
     for role, imgFrame in zip(("color", "left", "right"), (color, left, right)):
@@ -131,33 +171,7 @@ def prepare_scene(
         size = (imgFrame.getWidth(), imgFrame.getHeight())
         if metadata.getSize() != size:
             raise SceneInputError("calibration_grid_mismatch")
-        intrinsics = np.asarray(metadata.getIntrinsicMatrix(), dtype=np.float64)
-        coefficients = np.asarray(
-            metadata.getDistortionCoefficients(), dtype=np.float64
-        )
-        if (
-            intrinsics.shape != (3, 3)
-            or not np.isfinite(intrinsics).all()
-            or np.linalg.det(intrinsics) == 0
-            or coefficients.ndim != 1
-            or not np.isfinite(coefficients).all()
-        ):
-            raise SceneInputError("invalid_camera_metadata")
-        model = metadata.getDistortionModel()
-        if model == dai.CameraModel.Perspective and len(coefficients) in (
-            0,
-            4,
-            5,
-            8,
-            12,
-            14,
-        ):
-            distortion = "perspective"
-        elif model == dai.CameraModel.Fisheye and len(coefficients) == 4:
-            distortion = "fisheye"
-        else:
-            raise SceneInputError("unsupported_distortion_model")
-        referenceToCamera = np.linalg.inv(pose)
+        calibration = _calibration(metadata, pose)
         if role == "color":
             if imgFrame.getType() not in (
                 dai.ImgFrame.Type.NV12,
@@ -180,18 +194,10 @@ def prepare_scene(
         if pixels.shape != expected or pixels.dtype != np.uint8:
             raise SceneInputError("invalid_image_pixels")
         pixels.flags.writeable = False
-        views.append(
-            CameraView(
-                role,
-                cast(NDArray[np.uint8], pixels),
-                cast(Matrix3, tuple(map(tuple, intrinsics.tolist()))),
-                distortion,
-                tuple(coefficients.tolist()),
-                cast(Matrix4, tuple(map(tuple, referenceToCamera.tolist()))),
-            )
-        )
+        views.append(CameraView(role, cast(NDArray[np.uint8], pixels), *calibration))
     return Scene(
         PointCloud(xyz, frame),
         AlgorithmPlane(supportPlane.normal, supportPlane.offset_mm, frame),
         tuple(views),
+        domain,
     )

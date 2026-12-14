@@ -10,6 +10,20 @@ The [interactive guide](../../depthai_nodes/algorithms/measure_anything/implemen
 explains the algorithm, real validation examples, accuracy and performance scopes.
 Integration requirements are in [CONTRIBUTING.md](../../CONTRIBUTING.md#measureanything-integration).
 
+## Ordered streaming
+
+`MeasureAnythingDetector.build(..., numWorkers=1)` runs detection inline by default.
+Set `numWorkers` to 2, 3 or 4 for persistent spawned processes. Start the pipeline
+under `if __name__ == "__main__":` so spawned workers can import the main module.
+Direct `process()` calls remain synchronous. Use them only when streaming is stopped.
+
+Each worker owns one 15 MiB shared memory slot. Linux needs at least 4 MiB free
+in `/dev/shm` beyond these slots. The parent keeps the SDK messages, the selected
+plane and source timestamps. Workers receive numerical data and calibration.
+The detector publishes each result in input order and copies selected points before
+reusing that slot. A slow earlier frame can delay later results. The dimensioner
+fits objects in the parent. Failed frames remain distinct from empty results.
+
 ## Frozen identity
 
 | Field                             | Selected value                               |

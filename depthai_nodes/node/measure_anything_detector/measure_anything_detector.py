@@ -1,5 +1,9 @@
-"""One frozen detection and visibility call per calibrated source scene."""
+"""One bundled detection and visibility call per calibrated source scene."""
 
+import logging
+import threading
+import time
+from collections import Counter, OrderedDict
 from datetime import timedelta
 from typing import cast
 
@@ -22,16 +26,16 @@ from .scene import (
     _upward_support_plane,
     prepare_scene,
 )
+from .transport import validate_candidates
 
 
 class MeasureAnythingDetector(dai.node.ThreadedHostNode):
     """Find objects eligible for measurement in calibrated point-cloud scenes.
 
     Install ``depthai-nodes[measure-anything]`` for the bundled algorithm's
-    dependencies. The published accuracy applies to its evaluated parcel and
-    camera profile. The packaged ``visualization.html`` in
+    dependencies. The packaged ``visualization.html`` in
     ``depthai_nodes/algorithms/measure_anything/implementation/`` explains the
-    algorithm, measured examples, accuracy and performance scopes.
+    algorithm and its limits.
 
     Connect a millimeter XYZ point cloud and calibrated color, left and right
     images through ``build()``. A host ``Sync`` node matches the four streams by
@@ -39,15 +43,15 @@ class MeasureAnythingDetector(dai.node.ThreadedHostNode):
     capture the same scene interval; sequence counters may differ. Incomplete
     groups are skipped. The images need not be the original cloud-source frames.
 
-    The evaluated image profile is unrectified color at 2000x1500 and unrectified
+    The bundled image profile is unrectified color at 2000x1500 and unrectified
     left/right at 1280x800, preserving the native field of view and orientation.
     Color accepts NV12 or native 8-bit RGB/BGR formats. Mono views accept GRAY8
     or RAW8. The first configured scene with valid message types checks sizes
     and logs one warning with expected and received values if they differ.
     Processing continues without resizing, rectification or threshold scaling.
-    Other profiles have no equivalent accuracy guarantee. Matching dimensions
-    alone do not establish matching geometry. NeuralDepth at 768x480 is the
-    reference depth profile; this node receives XYZ and cannot check that grid.
+    The point cloud's transformation describes the retained depth rectangle
+    (768x480 aligned depth in the example), even after invalid rows are removed.
+    No validity mask or synthetic depth image is inferred from XYZ.
 
     Each image's ``ImgTransformation`` must describe its delivered pixels,
     including intrinsics, distortion, crop/scale and camera pose. All inputs
@@ -106,6 +110,10 @@ class MeasureAnythingDetector(dai.node.ThreadedHostNode):
         self._components = None
         self._config: MeasureAnythingDetectorConfig | None = None
         self._resolutionsChecked = False
+        self._numWorkers = 1
+        self._revision = 0
+        self._execution = threading.Lock()
+        self._runtimeCounters = Counter()
 
     @property
     def inputConfig(self) -> dai.Node.Input:
@@ -124,6 +132,8 @@ class MeasureAnythingDetector(dai.node.ThreadedHostNode):
         left: dai.Node.Output,
         right: dai.Node.Output,
         supportPlane: SupportPlane | None = None,
+        *,
+        numWorkers: int = 1,
     ) -> "MeasureAnythingDetector":
         """Connect scene streams with an optional initial support plane.
 
@@ -138,6 +148,8 @@ class MeasureAnythingDetector(dai.node.ThreadedHostNode):
                 and capture interval.
             right: Unrectified 1280x800 calibrated mono images of the same scene
                 and capture interval.
+            numWorkers: Total streaming concurrency, 1 (inline default) through 4.
+                Direct process calls always run inline.
             supportPlane: Optional initial plane in the point cloud's reference frame.
                 The reference camera must be above the surface. Either normal
                 sign is accepted. If omitted, incoming groups are consumed without
@@ -155,6 +167,10 @@ class MeasureAnythingDetector(dai.node.ThreadedHostNode):
         """
         if self._components is not None:
             raise RuntimeError("MeasureAnythingDetector is already built")
+        if type(numWorkers) not in (int,):
+            raise TypeError("numWorkers must be a Python integer")
+        if not 1 <= numWorkers <= 4:
+            raise ValueError("numWorkers must be between 1 and 4")
         config = (
             MeasureAnythingDetectorConfig(supportPlane=supportPlane)
             if supportPlane is not None
@@ -177,6 +193,7 @@ class MeasureAnythingDetector(dai.node.ThreadedHostNode):
         ):
             output.link(sync.inputs[streamName])
         sync.out.link(self._sceneInput)
+        self._numWorkers = numWorkers
         self._components = components
         self._config = config
         return self
@@ -186,6 +203,7 @@ class MeasureAnythingDetector(dai.node.ThreadedHostNode):
             self.warn("Ignoring config input: expected MeasureAnythingDetectorConfig")
             return
         self._config = config
+        self._revision += 1
 
     def process(
         self,
@@ -202,10 +220,33 @@ class MeasureAnythingDetector(dai.node.ThreadedHostNode):
         a failed batch. The source point cloud's native timestamps and sequence number
         are preserved on every emitted result.
         """
+        if not self._execution.acquire(blocking=False):
+            raise RuntimeError("Concurrent direct and streaming detector use")
+        try:
+            self._process_inline(pointCloud, color, left, right)
+        finally:
+            self._execution.release()
+
+    def _process_inline(self, *messages):
         if self._components is None:
             raise RuntimeError("Build MeasureAnythingDetector before processing")
         if self._config is None:
             return
+        scene, common, failed = self._prepare(*messages)
+        if failed is None:
+            assert scene is not None
+            try:
+                failed = self._batch(
+                    scene, common, self._components.find_candidates(scene)
+                )
+            except Exception as exc:
+                failed = self._failure(common, exc)
+        self.out.send(failed)
+
+    def _prepare(self, pointCloud, color, left, right):
+        if self._components is None:
+            raise RuntimeError("Build MeasureAnythingDetector before processing")
+        assert self._config is not None
         supportPlane = None
         frame = "unknown"
         sources = (
@@ -217,10 +258,9 @@ class MeasureAnythingDetector(dai.node.ThreadedHostNode):
         try:
             if not isinstance(pointCloud, dai.PointCloudData):
                 raise SceneInputError("invalid_point_cloud")
-            if (
-                not isinstance(color, dai.ImgFrame)
-                or not isinstance(left, dai.ImgFrame)
-                or not isinstance(right, dai.ImgFrame)
+            if any(
+                not isinstance(imgFrame, dai.ImgFrame)
+                for imgFrame in (color, left, right)
             ):
                 raise SceneInputError("invalid_source_image")
             if not self._resolutionsChecked:
@@ -242,69 +282,143 @@ class MeasureAnythingDetector(dai.node.ThreadedHostNode):
             supportPlane = _upward_support_plane(self._config.supportPlane)
             scene = prepare_scene(pointCloud, color, left, right, supportPlane)
             frame = scene.cloud.frame
-            candidates = self._components.find_candidates(scene)
-            if not isinstance(candidates, list):
-                raise ValueError("find_candidates must return a list")
-            detections, decisions = [], []
-            for number, candidate in enumerate(candidates):
-                if not isinstance(
-                    candidate, algorithm.CandidateResult
-                ) or not isinstance(candidate.segment, algorithm.Segment):
-                    raise ValueError("Invalid candidate result")
-                indices = candidate.segment.point_indices
-                if (
-                    not isinstance(indices, np.ndarray)
-                    or indices.ndim != 1
-                    or indices.dtype != np.int32
-                    or indices.size == 0
-                    or indices.min() < 0
-                    or indices.max() >= len(scene.cloud.xyz_mm)
-                    or (
-                        not np.all(indices[1:] > indices[:-1])
-                        and np.unique(indices).size != indices.size
-                    )
-                ):
-                    raise ValueError("Invalid candidate segment indices")
-                decision = _MeasureAnythingDecision(
-                    candidate_id=number, decision=candidate.decision
-                )
-                decisions.append(decision)
-                if decision.decision == "eligible":
-                    points = np.take(scene.cloud.xyz_mm, indices, axis=0)
-                    detections.append(
-                        MeasureAnythingDetection._from_owned(number, points)
-                    )
-            result = MeasureAnythingDetections(
-                items=tuple(detections),
-                decisions=tuple(decisions),
-                frame=frame,
-                plane=supportPlane,
-                sources=sources,
-                algorithm_id=self.algorithm_id,
+            return (
+                scene,
+                dict(
+                    frame=frame,
+                    plane=supportPlane,
+                    sources=sources,
+                    algorithm_id=self.algorithm_id,
+                ),
+                None,
             )
         except Exception as exc:
-            result = MeasureAnythingDetections(
+            common = dict(
                 frame=frame,
                 plane=supportPlane,
                 sources=sources,
                 algorithm_id=self.algorithm_id,
-                outcome=MeasureAnythingDetections.Outcome.FAILED,
-                failure_code=exc.code
-                if isinstance(exc, SceneInputError)
-                else "detection_failed",
             )
-        self.out.send(result)
+            return None, common, self._failure(common, exc)
+
+    def _failure(self, common, exc):
+        code = exc.code if isinstance(exc, SceneInputError) else "detection_failed"
+        self._runtimeCounters[code] += 1
+        logging.getLogger(__name__).debug("Detection failed: %s", exc)
+        return MeasureAnythingDetections(
+            **common,
+            outcome=MeasureAnythingDetections.Outcome.FAILED,
+            failure_code=code,
+        )
+
+    def _batch(self, scene, common, candidates):
+        validate_candidates(candidates, scene.cloud.xyz_mm)
+        detections, decisions = [], []
+        for number, candidate in enumerate(candidates):
+            decision = _MeasureAnythingDecision(
+                candidate_id=number, decision=candidate.decision
+            )
+            decisions.append(decision)
+            if decision.decision == "eligible":
+                points = np.take(
+                    scene.cloud.xyz_mm, candidate.segment.point_indices, axis=0
+                )
+                detections.append(MeasureAnythingDetection._from_owned(number, points))
+        return MeasureAnythingDetections(
+            **common, items=tuple(detections), decisions=tuple(decisions)
+        )
 
     def run(self) -> None:
-        """Receive synchronized scenes and apply an available configuration update."""
-        while self.isRunning():
-            group = cast(dai.MessageGroup, self._sceneInput.get())
-            config = self.inputConfig.tryGet()
-            if config is not None:
-                self._update_config(config)
-            self.process(
-                cast(dai.Buffer, group["pointCloud"]),
-                cast(dai.Buffer, group["color"]),
-                cast(dai.Buffer, group["left"]),
-                cast(dai.Buffer, group["right"]),
-            )
+        """Publish in admission order, polling completions independently of capture."""
+        if not self._execution.acquire(blocking=False):
+            raise RuntimeError("Concurrent direct and streaming detector use")
+        try:
+            if self._numWorkers == 1:
+                while self.isRunning():
+                    group = cast(
+                        dai.MessageGroup | None,
+                        self._sceneInput.get(timedelta(milliseconds=20)),
+                    )
+                    if group is not None:
+                        self._consume_config()
+                        self._process_inline(
+                            *(
+                                group[k]
+                                for k in ("pointCloud", "color", "left", "right")
+                            )
+                        )
+            else:
+                self._run_parallel()
+        finally:
+            self._execution.release()
+
+    def _consume_config(self):
+        config = self.inputConfig.tryGet()
+        if config is not None:
+            self._update_config(config)
+
+    def _run_parallel(self):
+        from .runtime import Supervisor
+
+        runtime = Supervisor(self._numWorkers, running=self.isRunning)
+        pending, ticket = OrderedDict(), 0
+        try:
+            runtime.start()
+            while self.isRunning():
+                runtime.poll()
+                progress = False
+                while pending and self.isRunning():
+                    first = next(iter(pending))
+                    common, job, result = pending[first]
+                    if job is not None:
+                        if not job.done:
+                            break
+                        try:
+                            result = (
+                                self._failure(common, RuntimeError(job.error))
+                                if job.error
+                                else self._batch(job.scene, common, job.candidates)
+                            )
+                        except Exception as exc:
+                            result = self._failure(common, exc)
+                    self.out.send(result)
+                    if job is not None:
+                        runtime.release(job)
+                    del pending[first]
+                    self._runtimeCounters["published"] += 1
+                    progress = True
+                if runtime.fatal:
+                    if not pending:
+                        raise RuntimeError(runtime.fatal)
+                    continue
+                while (
+                    self.isRunning()
+                    and len(pending) < self._numWorkers
+                    and runtime.idle is not None
+                ):
+                    group = cast(dai.MessageGroup | None, self._sceneInput.tryGet())
+                    if group is None:
+                        break
+                    progress = True
+                    self._consume_config()
+                    if self._config is None:
+                        continue
+                    ticket += 1
+                    self._runtimeCounters["admitted"] += 1
+                    scene, common, failed = self._prepare(
+                        *(group[k] for k in ("pointCloud", "color", "left", "right"))
+                    )
+                    job = None
+                    if failed is None:
+                        try:
+                            job = runtime.submit(ticket, self._revision, scene)
+                        except Exception as exc:
+                            failed = self._failure(common, exc)
+                    pending[ticket] = common, job, failed
+                    scene = None
+                if not progress:
+                    time.sleep(0.005)
+        finally:
+            self._runtimeCounters["cancelled"] += len(pending)
+            pending.clear()
+            runtime.close()

@@ -499,9 +499,11 @@ class NodeTests(unittest.TestCase):
 
     def test_resolution_mismatches_warn_once_and_continue_processing(self):
         for index in range(3):
-            with self.subTest(index=index), App() as app, patch.object(
-                app.detector, "warn"
-            ) as warn:
+            with (
+                self.subTest(index=index),
+                App() as app,
+                patch.object(app.detector, "warn") as warn,
+            ):
                 app.detector._components = SimpleNamespace(find_candidates=lambda _: [])
                 imageSizes = [(2000, 1500), (1280, 800), (1280, 800)]
                 imageSizes[index] = (320, 320)
@@ -543,8 +545,9 @@ class NodeTests(unittest.TestCase):
             self.assertFalse(hasattr(app.detector, "setSupportPlane"))
             app.pipeline.create(MeasureAnythingDetector).build(*app.source.outputs)
             for supportPlane in (dai.Buffer(), (0, 0, -1, 1000)):
-                with self.subTest(supportPlane=supportPlane), self.assertRaises(
-                    TypeError
+                with (
+                    self.subTest(supportPlane=supportPlane),
+                    self.assertRaises(TypeError),
                 ):
                     app.pipeline.create(MeasureAnythingDetector).build(
                         *app.source.outputs, supportPlane
@@ -973,13 +976,13 @@ class StreamingTests(unittest.TestCase):
         with App(None) as app, patch.object(app.detector, "warn") as warn:
             find = Mock(return_value=[])
             app.detector._components = SimpleNamespace(find_candidates=find)
-            process = app.detector.process
+            process = app.detector._process_inline
 
             def observe(*inputs):
                 process(*inputs)
                 consumed.set()
 
-            with patch.object(app.detector, "process", side_effect=observe):
+            with patch.object(app.detector, "_process_inline", side_effect=observe):
                 app.pipeline.start()
                 try:
                     for sequence in range(1, 13):
