@@ -1,4 +1,4 @@
-"""Check the bundled component contract and frozen production binding.
+"""Check the bundled component contract and private configuration binding.
 
 The test-only adapter checks callback results and retained point ownership. Native node
 and message behavior is covered by separate SDK checks.
@@ -23,7 +23,7 @@ from depthai_nodes.algorithms.measure_anything.implementation.scene import (
     SupportPlane,
 )
 from tests.measure_anything_reference.checked_adapter import process_scene
-from tests.measure_anything_reference.test_fast_baseline import PARCEL, render_scene
+from tests.measure_anything_reference.test_hybrid import PARCEL, render_scene
 
 
 class ComponentTests(unittest.TestCase):

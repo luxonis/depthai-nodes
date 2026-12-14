@@ -1,96 +1,88 @@
 {
-  "schema_version": "measure-anything-evaluation-evidence/1",
-  "source_commit": "d5e35e17d75f91368889dc53d950792eed4096e6",
+  "schema_version": "measure-anything-evaluation-evidence/2",
+  "source_commit": "1fc378ca9102dff95b077005e1c59d242b54795d",
   "image": null,
   "build": {
     "kind": "native-source-archive",
     "artifact": {
-      "path": "experiments/oak4_visibility_10fps/frozen-native-build.tar.gz",
-      "sha256": "bad3b09ff518e15b05db814bdc8bb40d26818328f38a1dddf78d4fc9523d322c",
-      "pointer": ""
-    },
-    "runtime": {
-      "path": "experiments/oak4_visibility_10fps/frozen-candidate.json",
-      "sha256": "bbe360f342ad1a06a375c8aa635dc1d1348375b87e5dd77844617db579847703",
-      "pointer": "/runtime"
+      "sha256": "cd4cdf3892281170bc5bc739fe3b8d16946119a1053da5707a6dd82c706520d2"
     }
   },
-  "settings_sha256": "66f029694119c77ddad557bd58257b8743e7f284441d94a317b08fffc5496f10",
+  "settings_sha256": "0c792e7a345a343f5fe5236b4a6b258705abf1d9b9b2dcd7c6f495a64a83c43f",
   "provenance": {
-    "source_commit": "d5e35e17d75f91368889dc53d950792eed4096e6",
     "source_files_sha256": {
-      "algorithms/fast_baseline_oak4_visibility_01/__init__.py": "4d6cadbea34ac45254b212c3c99a4a4d105725da4c289eb7bf736a2cf1c140cd",
-      "algorithms/fast_baseline_oak4_visibility_01/geometry.py": "85435650f043539724444e7bb13a464a21e5a19ad0fecc23e5c78944d841e53c",
-      "algorithms/fast_baseline_oak4_visibility_01/numpy_ops.py": "487a257b5a781973a7778288eeb569ef9f87802ab5cbc95c5720852fe730bbf5",
-      "algorithms/fast_baseline_oak4_visibility_01/visibility.py": "5ac08deef7c0268a7450428f10f196cad770224ac388d84e5c22efe5a56ddbb3",
+      "algorithms/diverse_ad_hybrid_03/__init__.py": "9cace74151e95a9c135da736d0381dfc7fd8209df4ebc32b1b1cdcafb0c82568",
+      "algorithms/diverse_ad_hybrid_03/curvature.py": "5f689949bd5154e0c391dd00a16ac2c71e47c3ae91093281c7d129c9e26fddbe",
+      "algorithms/diverse_ad_hybrid_03/density.py": "584a7ebda08d4dc74a47ac88126b6ba4464adbc4cd4fd2d70400016e382974f5",
+      "algorithms/diverse_ad_hybrid_03/eligibility.py": "42c9fd15659ed0c199d890c4e2280e21e60cbc24d6f6c9f639bfad81fc91b27e",
+      "algorithms/diverse_ad_hybrid_03/height.py": "2d911ffae469d662f540f3d5e3813537c6bda9cd51a542384b0510f13f688358",
+      "algorithms/diverse_ad_hybrid_03/partial_partition.py": "d6838b03f41111ddace67806d1fe0f58ac7a63f4665d273775f3998305e79723",
+      "algorithms/diverse_ad_hybrid_03/surface.py": "c564b2d66707e45098612ebf32ce7b16f8515e876df95d1ffc22a1b36375cd0b",
+      "algorithms/diverse_ad_hybrid_oak4_python_01/__init__.py": "3cce4b6c3a39fafe39c13f2bf64600d83cf8e071ce2fdb15538267a8a88737f9",
+      "algorithms/diverse_ad_hybrid_oak4_python_01/boundary.py": "4ff2af432ee4d0a29f5290776dbca695b7e6c11339a7d8622e23378f565a8457",
+      "algorithms/diverse_ad_hybrid_oak4_python_01/configurations/v013.json": "0c792e7a345a343f5fe5236b4a6b258705abf1d9b9b2dcd7c6f495a64a83c43f",
+      "algorithms/diverse_ad_hybrid_oak4_python_01/connectivity.py": "cf4c02c0055d9fc4883942258d4cc63eec0ff3aab729b283a1dd12677b123bdb",
+      "algorithms/diverse_ad_hybrid_oak4_python_01/fitting.py": "c8c6053bdb8298cf22da1768729001126e6074ec7d753df1acebdcf585341552",
+      "algorithms/diverse_ad_hybrid_oak4_python_01/foreground.py": "6293155643e0285ee9e1f81be381cfc5d350bb5276e0b6bce309792d58ea6f7e",
+      "algorithms/diverse_ad_hybrid_oak4_python_01/groups.py": "57a27ea38684a3980636502de8faf365838e7cca33e4b44104c49fb31bab454d",
+      "algorithms/diverse_ad_hybrid_oak4_python_01/growth.py": "0c21ca1cb9dffba17157e80e53b740a608b5794f785dfe38c56b4c34f66fdd39",
+      "algorithms/diverse_ad_hybrid_oak4_python_01/projection.py": "f7d7c2431147e140720ec0d297e1aca9a149314b27bf4edb950af087e73c5063",
+      "algorithms/diverse_ad_hybrid_oak4_python_01/verification.py": "25485754b04ac467079060d9dff0e7127e217d8e7c409c7f1bfe08c2822f6592",
+      "algorithms/diverse_baseline_refinement_02/__init__.py": "cda620cf715388a9bd01b67f87f7a43ccda1f9e7730cdf02cf8634ecd32acc00",
+      "algorithms/diverse_baseline_refinement_02/appearance.py": "2d8930b59c921dfd3d2f2365aead32f94cbdee6af37b5f7b849b21f3e3b75217",
+      "algorithms/diverse_baseline_refinement_02/geometry.py": "27f20cfe5bad80a50bfd5f7270374eefb5fd2036675b3863b37875255a2f9b87",
+      "algorithms/diverse_baseline_refinement_02/measurement.py": "9f6d637874ce452b8e663f0b69a52e5a1aa0d6abd18d98a2bd06401a1c54c827",
+      "algorithms/diverse_baseline_refinement_02/numpy_ops.py": "03dc0a0199438a97e36d79a73d0063d071f705c97f4cacfde3385cf2aaea0eb5",
+      "algorithms/diverse_baseline_refinement_02/proposals.py": "d14276403be8a3bc8a8b663c5680cc09cc67accb4b8dde882f1f23e382c00fe1",
+      "algorithms/diverse_baseline_refinement_02/refinement.py": "dd7dcfb079155d408a6b94fd057c1b11aa0d35e1d498cdeb556d2b31168e06cc",
+      "algorithms/diverse_baseline_refinement_02/stereo.py": "a6e4c3f6de2b27a39018080c1a5597e81a10fceb20d4e94b8ab26268a09864ae",
+      "algorithms/diverse_baseline_refinement_02/support.py": "30c8b9581bf90349fee7a6166c69169a2354059a29f1e93083dc89865b4e8d15",
+      "algorithms/diverse_baseline_refinement_02/visibility.py": "b3395323db7f399a185b1cb8045e294dd9f7d1cc0445fcb56d961d2783ab89e5",
+      "algorithms/diverse_open_02/__init__.py": "c2e9f2115bdbc0ba76b4ea3e960a2204debc4c63405ec6dfee220a0176e1b41b",
+      "experiments/hybrid_python_speed/build.py": "ce34f5daefc3435d501f6677ec15dfbcac3168dffad8aca9ab0dcc460c86e79a",
       "requirements.txt": "42adaa0ac73e998f58ae7ea442277fb3ba43e6bc69cb74129cb587b58f1202b0",
-      "reference/__init__.py": "34868df65684bae52a8e8ed576e1d90d1059ea36ed883b7f1d3cd7ec0980b7a3",
-      "reference/__main__.py": "b02197657defb0a080886e631d74e748e06909967aedd26e0c8e0e2ba1472072",
-      "reference/api.py": "9f0219be1374d1cbb57d79f498510be6602bc874236722a84c66db65b3864ba4",
-      "reference/components.py": "875633e6744e81e263d53045fe2cc8535ebe51fe4d3948d7d29e40dc7cf3db80",
-      "reference/demo.py": "636afdb0b1aa535ecf3bfa3e358b3970628b3c64889a6a085d0e4c1b255be86f",
-      "reference/identity.py": "54f235fc5d4f1df5b0d25e1d395e49b6e2e2d414969f564dc6d6aa64c23f3ed6",
-      "reference/journal.py": "de30346a5ed872ece1d94dc4cc9d4be26d56103191a044d104be13295affd45b",
-      "reference/scene.py": "7527d3f8aca5509179fec75c18ca8aa8396219774399885bd7add8dbd462f3e3",
-      "reference/workflow.py": "a238f453481780d35da0d392fe563b68fc505bf1d68014f29f03de1681b6eab6"
-    },
-    "scope": "Native source archive evaluated on Mac; identical computation and private port benchmarked on OAK. No container image was built for this evaluation.",
-    "runtime": {
-      "python": "3.12.13 (main, Jun 11 2026, 03:55:21) [Clang 22.1.3 ]",
-      "platform": "macOS-27.2.1-arm64-arm-64bit",
-      "thread_environment": {
-        "OPENBLAS_NUM_THREADS": "1",
-        "OMP_NUM_THREADS": "1",
-        "MKL_NUM_THREADS": "1"
-      }
+      "runner/__init__.py": "c8fd3b737165cd95423a04efb019a5012163447bea118cafb36cf6e5a8a5dc22",
+      "runner/__main__.py": "e079abe107f2d4f6d0627b7f859d19c59028aaf1fb5c819a2d88568583531ea8",
+      "runner/api.py": "9f0219be1374d1cbb57d79f498510be6602bc874236722a84c66db65b3864ba4",
+      "runner/components.py": "875633e6744e81e263d53045fe2cc8535ebe51fe4d3948d7d29e40dc7cf3db80",
+      "runner/demo.py": "636afdb0b1aa535ecf3bfa3e358b3970628b3c64889a6a085d0e4c1b255be86f",
+      "runner/identity.py": "54f235fc5d4f1df5b0d25e1d395e49b6e2e2d414969f564dc6d6aa64c23f3ed6",
+      "runner/journal.py": "de30346a5ed872ece1d94dc4cc9d4be26d56103191a044d104be13295affd45b",
+      "runner/scene.py": "280f5ba26030a63134f8d7859ef09f8c0e054b51cd88fbf3a9cc4f54b66da902",
+      "runner/workflow.py": "08ed8f84c648a0f6b78ff69c1e13584f47fc47509490469a88a01e53507ac5be",
+      "tools/ad_hybrid_run.py": "e3ce1b75c4523dc0f3b4e82bb8421b0959e2844456929499f0833e5dbca8da69"
     }
   },
-  "lineage_note": "Frozen v002 reference implementation; computation and settings unchanged since evaluation.",
+  "lineage_note": "Frozen Python source evaluation. Public fields only. Approval identifiers are hashed. No downstream accuracy claim.",
   "review": {
-    "provider": "Independent",
-    "source_commit": "d5e35e17d75f91368889dc53d950792eed4096e6",
-    "reviewed_files": [
-      "algorithms/fast_baseline_oak4_visibility_01/__init__.py",
-      "algorithms/fast_baseline_oak4_visibility_01/visibility.py",
-      "algorithms/fast_baseline_oak4_visibility_01/numpy_ops.py",
-      "algorithms/fast_baseline_oak4_visibility_01/geometry.py",
-      "experiments/oak4_visibility_10fps/app/nodes.py",
-      "experiments/oak4_visibility_10fps/admission.py"
-    ],
+    "provider": "Codex independent read-only source review, archive verification, focused tests and synthetic Runner checks",
+    "source_commit": "1fc378ca9102dff95b077005e1c59d242b54795d",
     "findings": [],
-    "result": "No actionable correctness regressions found in the frozen algorithm or controller. Geometry and NumPy operations match the retained reference. Selected stride-one probes retain arithmetic order. Workers complete before returning. Admission preserves matching source identity.",
-    "verification": [
-      "Five visibility/admission tests passed.",
-      "Candidate payload recomputed from current source exactly matches frozen-candidate.json.",
-      "Algorithm/controller files match evaluated source commit.",
-      "Full validation rerun preserves all 99 proposals/decisions and all 19 measurements across 18 scenes."
-    ],
-    "limitations": [
-      "Independent agent review is not CodeRabbit approval.",
-      "No new device throughput or live-camera measurement was performed."
-    ],
-    "status": "completed"
+    "verdict": "No blocking or actionable findings.",
+    "status": "completed",
+    "sha256": "f472d2c0a5aa50f938b11e309120e2e31bba76197b47be1e3e4e7fe8fe06c9db"
+  },
+  "public_export": {
+    "schema_version": "public-evidence-export/1",
+    "reference_evidence_sha256": "d9f766ee08f56261079db10df0e1936d25e9d56dc6f870d0ea4cc9023baf058b"
   },
   "validation": {
     "run": {
-      "schema_version": "measurement-run/1",
-      "id": "run-5fef9c146c9148c8aae4c1b5e251b82d",
-      "created_at": "2026-11-24T21:09:46.285522+00:00",
-      "created_by": "consumer:dev-token-dacce6ddd0df4aebac228fe0862b1d58",
-      "release_id": "release-f14a597a366c46c6bdba00fa25e45bcd",
+      "id": "run-ca83c7ca2e304155851f137d448703bd",
+      "release_id": "release-8cef034650a64712a319a7de6cc0d1d1",
       "candidate": {
         "weight_sha256s": [],
-        "candidate_id": "algorithm-5e4abc3a09b54148950317cdeac60ba2",
-        "code_sha256": "f2a20d3ed2067386b498019361c0491619838a2ce88049a9e22e01f5bf10a74b",
-        "build_sha256": "bad3b09ff518e15b05db814bdc8bb40d26818328f38a1dddf78d4fc9523d322c",
+        "candidate_id": "algorithm-7e41e5c2e92243cf89858a47fb37b056",
+        "code_sha256": "5171131a037f3ee4f9ba4bfc69ef2d60039c686d8a0f64ddc0e21dec3fe003ec",
+        "build_sha256": "cd4cdf3892281170bc5bc739fe3b8d16946119a1053da5707a6dd82c706520d2",
         "dependencies_sha256": "42adaa0ac73e998f58ae7ea442277fb3ba43e6bc69cb74129cb587b58f1202b0",
-        "configuration_sha256": "958a8f9760c2afe310178933f59e28c93054663af9cf90619cebc72865c7d0a6"
+        "configuration_sha256": "258adfdcfe6311caa731f55a18ba720c9d8f281826d4a494a4541c6b5de90e61"
       },
       "split": "validation",
       "input_mode": "supplied_plane",
-      "manifest_sha256": "baec14e249caa505bf16a86abdf4ea31e888f631eda0e955d641406ac53c5535",
+      "manifest_sha256": "d813c83213c4675dbb9450d61334c31012a914cfc8ae9639ae298cb674ff7391",
       "policy": {
-        "version": "measurement-evaluation/1",
+        "version": "boxlab-evaluation/1",
         "iou_gate": 0.5,
         "matching": "maximum-cardinality-then-total-iou-stable/1",
         "unmatched_predictions": "false_positive-no-ignored-regions",
@@ -103,7 +95,7 @@
         "unconfigured_tolerances": "report-unconfigured-no-hidden-defaults",
         "plane_normal_dot_epsilon": 1e-06
       },
-      "policy_sha256": "46bb29178680f0c8c81b25d37917e2a7f1fe8409d1b85780bc2019158dc7e4fa",
+      "policy_sha256": "26abc2f98d574665a33d5c7abca94ba48837dd7962c3ec0bbc30c58b5114ca06",
       "execution": {
         "synthetic": false,
         "runtime_basis": "not_reported",
@@ -113,22 +105,19 @@
           "source_images"
         ]
       },
-      "metric_version": "measurement-run-metrics/3",
+      "metric_version": "boxlab-run-metrics/3",
       "status": "sealed",
-      "expected_count": 18,
-      "accepted_count": 18,
-      "evaluation_id": "evaluation-c446358a3b3e434e8a60e9434fc76df1",
-      "test_request_id": null,
-      "authorization_id": null,
-      "reference_policy_sha256": "26abc2f98d574665a33d5c7abca94ba48837dd7962c3ec0bbc30c58b5114ca06"
+      "expected_count": 88,
+      "accepted_count": 88,
+      "evaluation_id": "evaluation-a38dbc5ea47a4c4fb69aa4f5a604ed2a",
+      "test_request_id": null
     },
     "evaluation": {
-      "schema_version": "measurement-evaluation-view/1",
-      "id": "evaluation-c446358a3b3e434e8a60e9434fc76df1",
-      "run_id": "run-5fef9c146c9148c8aae4c1b5e251b82d",
+      "id": "evaluation-a38dbc5ea47a4c4fb69aa4f5a604ed2a",
+      "run_id": "run-ca83c7ca2e304155851f137d448703bd",
       "status": "completed",
       "policy": {
-        "version": "measurement-evaluation/1",
+        "version": "boxlab-evaluation/1",
         "iou_gate": 0.5,
         "matching": "maximum-cardinality-then-total-iou-stable/1",
         "unmatched_predictions": "false_positive-no-ignored-regions",
@@ -141,358 +130,121 @@
         "unconfigured_tolerances": "report-unconfigured-no-hidden-defaults",
         "plane_normal_dot_epsilon": 1e-06
       },
-      "metric_version": "measurement-run-metrics/3",
-      "distribution_statement": "within-collected-distribution evaluation",
+      "metric_version": "boxlab-run-metrics/3",
       "feedback": "available",
+      "suppressed_metrics": [],
       "metrics": {
-        "snapshot_count": 18,
-        "reference_count": 19,
-        "complete_match_count": 19,
+        "reference_count": 114,
+        "complete_match_count": 106,
         "failed_snapshot_count": 0,
-        "tp": 19,
-        "fp": 0,
-        "fn": 0,
-        "measurement_success_count": 8,
-        "precision": 1.0,
-        "recall": 1.0,
-        "f1": 1.0,
-        "footprint_iou_mean": 0.9030068269643747,
-        "matched_3d_iou_mean": 0.8809379728036629,
-        "all_reference_3d_iou_mean": 0.8809379728036629,
-        "dimension_output_coverage": 1.0,
-        "reference_dimension_coverage": 1.0,
-        "measurement_success_rate": 0.42105263157894735,
+        "tp": 106,
+        "fp": 1,
+        "fn": 8,
+        "measurement_success_count": 25,
+        "precision": 0.9906542056074766,
+        "recall": 0.9298245614035088,
+        "f1": 0.9592760180995475,
+        "footprint_iou_mean": 0.911465669465463,
+        "matched_3d_iou_mean": 0.8787413080643811,
+        "all_reference_3d_iou_mean": 0.8170752513581088,
         "dimension_errors_mm": {
           "length": {
-            "count": 19,
-            "bias": -3.7141983833344696,
-            "mae": 4.689736474346443,
-            "median_absolute": 4.75714532750186,
-            "p95_absolute": 12.4425072398376,
-            "mean_relative_absolute": 0.013878834055449086
+            "count": 106,
+            "bias": 0.06990698550236599,
+            "mae": 13.412631124378477,
+            "median_absolute": 5.36183697352185,
+            "p95_absolute": 61.9806182956627,
+            "mean_relative_absolute": 0.028357320471691202
           },
           "width": {
-            "count": 19,
-            "bias": -0.43363093457506013,
-            "mae": 6.248406234380762,
-            "median_absolute": 4.35291849352261,
-            "p95_absolute": 32.26668251461706,
-            "mean_relative_absolute": 0.04414320467897073
+            "count": 106,
+            "bias": 1.532808566411162,
+            "mae": 13.126007944283211,
+            "median_absolute": 4.445634147452325,
+            "p95_absolute": 41.63624847987815,
+            "mean_relative_absolute": 0.03162310732102802
           },
           "height": {
-            "count": 19,
-            "bias": 0.36572919222817446,
-            "mae": 3.2104673578508707,
-            "median_absolute": 2.6106818916213,
-            "p95_absolute": 6.705272896659835,
-            "mean_relative_absolute": 0.026729192240312716
-          }
-        },
-        "plane": null,
-        "denominators": {
-          "all_reference_3d_iou_mean": 19,
-          "dimension_output_coverage": 19,
-          "f1": 38,
-          "footprint_iou_mean": 19,
-          "matched_3d_iou_mean": 19,
-          "measurement_success_rate": 19,
-          "precision": 19,
-          "recall": 19,
-          "reference_dimension_coverage": 19
-        },
-        "null_reasons": {},
-        "scenario_groups": {
-          "multi-object": {
-            "snapshot_count": 1,
-            "reference_count": 2,
-            "complete_match_count": 2,
-            "failed_snapshot_count": 0,
-            "tp": 2,
-            "fp": 0,
-            "fn": 0,
-            "measurement_success_count": 1,
-            "precision": 1.0,
-            "recall": 1.0,
-            "f1": 1.0,
-            "footprint_iou_mean": 0.9132231000564325,
-            "matched_3d_iou_mean": 0.8877278138738589,
-            "all_reference_3d_iou_mean": 0.8877278138738589,
-            "dimension_output_coverage": 1.0,
-            "reference_dimension_coverage": 1.0,
-            "measurement_success_rate": 0.5,
-            "dimension_errors_mm": {
-              "length": {
-                "count": 2,
-                "bias": -3.89281918305635,
-                "mae": 3.89281918305635,
-                "median_absolute": 3.89281918305635,
-                "p95_absolute": 7.3351530598633,
-                "mean_relative_absolute": 0.011544825741115579
-              },
-              "width": {
-                "count": 2,
-                "bias": -0.878318751470475,
-                "mae": 0.878318751470475,
-                "median_absolute": 0.878318751470475,
-                "p95_absolute": 0.89933849997064,
-                "mean_relative_absolute": 0.0075645948281687515
-              },
-              "height": {
-                "count": 2,
-                "bias": 1.9995411006422399,
-                "mae": 3.9920709597985597,
-                "median_absolute": 3.9920709597985597,
-                "p95_absolute": 5.9916120604408,
-                "mean_relative_absolute": 0.02997264512978782
-              }
-            },
-            "plane": null,
-            "denominators": {
-              "all_reference_3d_iou_mean": 2,
-              "dimension_output_coverage": 2,
-              "f1": 4,
-              "footprint_iou_mean": 2,
-              "matched_3d_iou_mean": 2,
-              "measurement_success_rate": 2,
-              "precision": 2,
-              "recall": 2,
-              "reference_dimension_coverage": 2
-            },
-            "null_reasons": {}
+            "count": 106,
+            "bias": 5.614341064169032,
+            "mae": 9.368391749593794,
+            "median_absolute": 3.355613323754055,
+            "p95_absolute": 37.4749126434326,
+            "mean_relative_absolute": 0.04543411484577339
           }
         }
       },
-      "failure_code": null,
-      "suppressed_metrics": [],
-      "exposure_history": [
-        "audit-15ffb418691e439e990a53e33ccd1ba0",
-        "audit-03062cd194904597abc9c4958475b54d",
-        "audit-3bb1b0ae17cf412189308fc8aecbc73a",
-        "audit-f9efc1959ef64a1f821b5bfb52061fbe",
-        "audit-b601f6852e834b50a12ea994280d6950",
-        "audit-088737949d13411f8cd8a3872b80cf8b",
-        "audit-171edc2f73544f5487eaa36b1aa3f524",
-        "audit-028d6063aea246a5873b1cde06db244a",
-        "audit-2da06fe25055423d8b652aa5eae6b31b",
-        "audit-06ff38abc9214502baaba7af6a1d5990",
-        "audit-97912a4f0d774f4daaf6b780a9e7573f",
-        "audit-7507708d545e4d9fa33031164eee0653",
-        "audit-19d08ceee9ef4751988a1127d32aa712",
-        "audit-884618810fe04eb88e56ca36b9bbb72a",
-        "audit-e917b5e0f4434eab9c37d53c96c33196",
-        "audit-a6e858608b1e4fcbb40566c2886219dc",
-        "audit-63351f650086401b99e08d2d3004b4e8",
-        "audit-02446d3ffa0e41f99120cabf16e5efe8",
-        "audit-f2bef0296baa4caa97ae07da8175461a",
-        "audit-97ee51b5174f41b99dc7b4672b4714ce",
-        "audit-694037b9578745659651d2f6efc46a94",
-        "audit-14fcacc1d4444c88ac164c53524f0108",
-        "audit-d3419d9eadb743ceb95770263b8f78b5",
-        "audit-b0e4b0beea01449ab38727c332dc60d9",
-        "audit-ad92f7c57da746ac9f8809b1597caed5",
-        "audit-d9fd73364bb44170829306116b9334fa",
-        "audit-68351b92c8e44cc5a63eb9069597db38",
-        "audit-d97c44fcf11d43c3b7c5832072d4c25b",
-        "audit-2361529f1a7843e9956262a6e4f7c387",
-        "audit-eb242d11e2df41209d942caf67c6f13e",
-        "audit-ed90039ebaca4e3eaa671062d5db000c",
-        "audit-98a46ec344d540a6a23fa4c760485fe4",
-        "audit-f2bb244632ed4937b31d4f05994824c6",
-        "audit-92a89daaea124da6af5c8676d755cfc8",
-        "audit-5665c663bf974107a3f09e72f82d25af",
-        "audit-5c08b5f938ed410ba0e6a9e0361c487c",
-        "audit-8c23a7a18f5c4ac98802a0074524c352",
-        "audit-42053b8cf19749acb8b9b77db72994ab",
-        "audit-0e63af6d0b83409cb493f56b90aef7e5",
-        "audit-562eb06db65c4437bb3e84d95d6858ed",
-        "audit-107eeb9695b7439383009e1ea25a63a3",
-        "audit-6df89a8e9dfb49ec9a1cca4c961f2b2c",
-        "audit-591aeaaeaf1a4d538fe86a0c900035b7",
-        "audit-a7e973fbfc4849d1943c3e9ea66bd196",
-        "audit-06f946ee6b1441a1a8b0887ccaab99fb",
-        "audit-38af04a0ea4b46ee9cd1ba15d281f3e6",
-        "audit-29b80de95598418dac4eae2c11a34e78",
-        "audit-915e8600cd964434922baf8141e0b356",
-        "audit-83c1ae6386164222b4325547ca8753c1",
-        "audit-ba5f7a093f35438c8a6aec7c2fd98609",
-        "audit-3274c015763a49fa9906d89515911565",
-        "audit-c066eb5b65ae4e26992221651a4b33d7",
-        "audit-81ea78a3af774ade9ea4ebe9137cf5e5",
-        "audit-d3441efc70ec4e59bd934867c11c55ea",
-        "audit-b14f0af8470f4594a1975d4b418171d9",
-        "audit-9065c95512514c4686aab39e502a3d6c",
-        "audit-9555397ba9a0422eb2bc4e132459b878",
-        "audit-f4feab3143d9482fa23110175c242a41",
-        "audit-849e685cafe74c6a89480182120e596c",
-        "audit-e617b74bb2c743d4865e6ebbe3694488",
-        "audit-7cb97220551548b095adf26c97bd988d",
-        "audit-a3a9c9f5a3614771a52828aaa813f570",
-        "audit-893ad65793454338b20d86b1f3e999ad",
-        "audit-03ebbd6242d4453c9e7856310d5c99d8"
-      ],
-      "later_exposure_history": [],
-      "declared_lineage": {
-        "candidate_ids": [
-          "algorithm-c020cc6708bc4e48940f03731e43bbb1"
-        ],
-        "feedback_event_ids": []
-      },
-      "disclosure_event_id": "audit-ad07989f44c64938ac56e4c8b2910981"
-    }
+      "null_reasons": {}
+    },
+    "receipt_sha256": "da18b23fa717624a13f67ab3a2f308cf91a6b5df9792b611c8a0a242a4b90c81"
   },
   "held_out_result": {
-    "test_request": {
-      "schema_version": "measurement-test-request/1",
-      "id": "test-request-058dab05ac1a49d7a838469670eb611d",
-      "created_at": "2026-11-25T08:51:20.446813+00:00",
-      "status": "approved",
-      "release_id": "release-f14a597a366c46c6bdba00fa25e45bcd",
-      "input_mode": "supplied_plane",
-      "feedback_timing": "after_batch_complete",
-      "feedback_released": false,
-      "run_ids": [
-        "run-5cb93153a4cc436baad5ecaea3d8670a"
-      ],
-      "authorization_id": "test-grant-6bc4742fc6e044a1a78149edb5418e1e"
-    },
     "run": {
-      "schema_version": "measurement-run/1",
-      "id": "run-5cb93153a4cc436baad5ecaea3d8670a",
-      "created_at": "2026-11-25T08:52:52.433245+00:00",
-      "created_by": "consumer:dev-token-dacce6ddd0df4aebac228fe0862b1d58",
-      "release_id": "release-f14a597a366c46c6bdba00fa25e45bcd",
+      "id": "run-6596bee7407640c29b3a1391f6f6f001",
+      "release_id": "release-8cef034650a64712a319a7de6cc0d1d1",
       "candidate": {
-        "weight_sha256s": [],
-        "candidate_id": "algorithm-5e4abc3a09b54148950317cdeac60ba2",
-        "code_sha256": "f2a20d3ed2067386b498019361c0491619838a2ce88049a9e22e01f5bf10a74b",
-        "build_sha256": "bad3b09ff518e15b05db814bdc8bb40d26818328f38a1dddf78d4fc9523d322c",
+        "build_sha256": "cd4cdf3892281170bc5bc739fe3b8d16946119a1053da5707a6dd82c706520d2",
+        "candidate_id": "algorithm-7e41e5c2e92243cf89858a47fb37b056",
+        "code_sha256": "5171131a037f3ee4f9ba4bfc69ef2d60039c686d8a0f64ddc0e21dec3fe003ec",
+        "configuration_sha256": "258adfdcfe6311caa731f55a18ba720c9d8f281826d4a494a4541c6b5de90e61",
         "dependencies_sha256": "42adaa0ac73e998f58ae7ea442277fb3ba43e6bc69cb74129cb587b58f1202b0",
-        "configuration_sha256": "958a8f9760c2afe310178933f59e28c93054663af9cf90619cebc72865c7d0a6"
+        "weight_sha256s": []
       },
       "split": "test",
       "input_mode": "supplied_plane",
-      "manifest_sha256": "5ba1bc50df7586e110f4da4225376691b41f0cf066c9add52ddd4c6bcfc46892",
+      "manifest_sha256": "6751cf0c8a7896136be3a4950333b8a1a38c60bd6c8b4609e754eb8381effac2",
       "policy": {
-        "version": "measurement-evaluation/1",
+        "dimension_tolerance_mm": 5.0,
+        "dimension_units": "mm",
         "iou_gate": 0.5,
         "matching": "maximum-cardinality-then-total-iou-stable/1",
-        "unmatched_predictions": "false_positive-no-ignored-regions",
-        "visibility": "all-retained-views-full-object/1",
-        "dimension_units": "mm",
-        "dimension_tolerance_mm": 5.0,
         "plane_angle_tolerance_deg": 5.0,
-        "plane_offset_tolerance_mm": 15.0,
         "plane_diagnostic_epsilon_mm": null,
+        "plane_normal_dot_epsilon": 1e-06,
+        "plane_offset_tolerance_mm": 15.0,
         "unconfigured_tolerances": "report-unconfigured-no-hidden-defaults",
-        "plane_normal_dot_epsilon": 1e-06
+        "unmatched_predictions": "false_positive-no-ignored-regions",
+        "version": "boxlab-evaluation/1",
+        "visibility": "all-retained-views-full-object/1"
       },
-      "policy_sha256": "46bb29178680f0c8c81b25d37917e2a7f1fe8409d1b85780bc2019158dc7e4fa",
+      "policy_sha256": "26abc2f98d574665a33d5c7abca94ba48837dd7962c3ec0bbc30c58b5114ca06",
       "execution": {
-        "synthetic": false,
-        "runtime_basis": "not_reported",
         "modalities": [
           "rig_calibration",
           "scene_cloud",
           "source_images"
-        ]
+        ],
+        "runtime_basis": "not_reported",
+        "synthetic": false
       },
-      "metric_version": "measurement-run-metrics/3",
+      "metric_version": "boxlab-run-metrics/3",
       "status": "sealed",
-      "expected_count": 17,
-      "accepted_count": 17,
-      "evaluation_id": "evaluation-6ce5ecda7afb46c8bb735b590bec0283",
-      "test_request_id": "test-request-058dab05ac1a49d7a838469670eb611d",
-      "authorization_id": "test-grant-6bc4742fc6e044a1a78149edb5418e1e",
-      "reference_policy_sha256": "26abc2f98d574665a33d5c7abca94ba48837dd7962c3ec0bbc30c58b5114ca06"
+      "expected_count": 88,
+      "accepted_count": 88,
+      "evaluation_id": "evaluation-75be94fe54c34b3a8080e8f4419228f9",
+      "test_request_id": "test-request-355bdbf412804f9ba8481ed7832c3e96",
+      "authorization_sha256": "bf644dcde63b26ac5fb34707782f181ee7f8152e95f1352cebacf4ee6f96ceb0"
     },
     "evaluation": {
-      "schema_version": "measurement-evaluation-view/1",
-      "id": "evaluation-6ce5ecda7afb46c8bb735b590bec0283",
-      "run_id": "run-5cb93153a4cc436baad5ecaea3d8670a",
+      "id": "evaluation-75be94fe54c34b3a8080e8f4419228f9",
+      "run_id": "run-6596bee7407640c29b3a1391f6f6f001",
       "status": "completed",
       "policy": {
-        "version": "measurement-evaluation/1",
+        "dimension_tolerance_mm": 5.0,
+        "dimension_units": "mm",
         "iou_gate": 0.5,
         "matching": "maximum-cardinality-then-total-iou-stable/1",
-        "unmatched_predictions": "false_positive-no-ignored-regions",
-        "visibility": "all-retained-views-full-object/1",
-        "dimension_units": "mm",
-        "dimension_tolerance_mm": 5.0,
         "plane_angle_tolerance_deg": 5.0,
-        "plane_offset_tolerance_mm": 15.0,
         "plane_diagnostic_epsilon_mm": null,
+        "plane_normal_dot_epsilon": 1e-06,
+        "plane_offset_tolerance_mm": 15.0,
         "unconfigured_tolerances": "report-unconfigured-no-hidden-defaults",
-        "plane_normal_dot_epsilon": 1e-06
+        "unmatched_predictions": "false_positive-no-ignored-regions",
+        "version": "boxlab-evaluation/1",
+        "visibility": "all-retained-views-full-object/1"
       },
-      "metric_version": "measurement-run-metrics/3",
-      "distribution_statement": "within-collected-distribution evaluation",
+      "metric_version": "boxlab-run-metrics/3",
       "feedback": "available",
-      "metrics": {
-        "snapshot_count": 17,
-        "reference_count": 17,
-        "complete_match_count": 17,
-        "failed_snapshot_count": 0,
-        "tp": 17,
-        "fp": 0,
-        "fn": 0,
-        "measurement_success_count": 8,
-        "precision": 1.0,
-        "recall": 1.0,
-        "f1": 1.0,
-        "footprint_iou_mean": 0.9212504927261803,
-        "matched_3d_iou_mean": 0.9004668274561473,
-        "all_reference_3d_iou_mean": 0.9004668274561473,
-        "dimension_output_coverage": 1.0,
-        "reference_dimension_coverage": 1.0,
-        "measurement_success_rate": 0.47058823529411764,
-        "dimension_errors_mm": {
-          "length": {
-            "count": 17,
-            "bias": -0.8834764174073105,
-            "mae": 4.414301767905942,
-            "median_absolute": null,
-            "p95_absolute": null,
-            "mean_relative_absolute": 0.014819509477199368
-          },
-          "width": {
-            "count": 17,
-            "bias": -1.5792332076423887,
-            "mae": 3.809994109376463,
-            "median_absolute": null,
-            "p95_absolute": null,
-            "mean_relative_absolute": 0.028766243643752697
-          },
-          "height": {
-            "count": 17,
-            "bias": -0.5238689531330228,
-            "mae": 2.3389752628108735,
-            "median_absolute": null,
-            "p95_absolute": null,
-            "mean_relative_absolute": 0.024727408006549514
-          }
-        },
-        "plane": null,
-        "denominators": {
-          "all_reference_3d_iou_mean": 17,
-          "dimension_output_coverage": 17,
-          "f1": 34,
-          "footprint_iou_mean": 17,
-          "matched_3d_iou_mean": 17,
-          "measurement_success_rate": 17,
-          "precision": 17,
-          "recall": 17,
-          "reference_dimension_coverage": 17
-        },
-        "null_reasons": {
-          "dimension_errors_mm.height.median_absolute": "Held-out feedback keeps exact dimensional order statistics private",
-          "dimension_errors_mm.height.p95_absolute": "Held-out feedback keeps exact dimensional order statistics private",
-          "dimension_errors_mm.length.median_absolute": "Held-out feedback keeps exact dimensional order statistics private",
-          "dimension_errors_mm.length.p95_absolute": "Held-out feedback keeps exact dimensional order statistics private",
-          "dimension_errors_mm.width.median_absolute": "Held-out feedback keeps exact dimensional order statistics private",
-          "dimension_errors_mm.width.p95_absolute": "Held-out feedback keeps exact dimensional order statistics private"
-        }
-      },
-      "failure_code": null,
       "suppressed_metrics": [
         "dimension_errors_mm.height.median_absolute",
         "dimension_errors_mm.height.p95_absolute",
@@ -501,44 +253,73 @@
         "dimension_errors_mm.width.median_absolute",
         "dimension_errors_mm.width.p95_absolute"
       ],
-      "exposure_history": [
-        "audit-57043ba83de14cc9ad198047a83f4734",
-        "audit-0b945041c4fe47ce90541e556878e4e5",
-        "audit-3c4d068a2d094a3e953fd34007527cdf",
-        "audit-162c040036804a20b90178921e635178",
-        "audit-7c431f889a0846db9626ebf3239fd409",
-        "audit-3c554149488f480e8cd56c895ff4502a",
-        "audit-718d63e93f504a14ad0edfe1da4a2a2a",
-        "audit-9e80f5f34f6a404697c128dc02086bd1",
-        "audit-046eb34ecb914ae5b6ebcf5d737fe480",
-        "audit-6771321085f541ef911598d493fa5ffe",
-        "audit-ab5eaa06e91941148d1d945db20d6c7c",
-        "audit-e176972bd4b241d2bf9b2ac91df7f9fa",
-        "audit-648c0dae42424f0483609253b903f579",
-        "audit-490dc032496942518f9b74d6e4ee5e6b",
-        "audit-09a7d4298e4c4587a576ab93e52e5c37"
-      ],
-      "later_exposure_history": [],
-      "declared_lineage": {
-        "candidate_ids": [
-          "algorithm-c020cc6708bc4e48940f03731e43bbb1"
-        ],
-        "feedback_event_ids": []
+      "metrics": {
+        "reference_count": 107,
+        "complete_match_count": 100,
+        "failed_snapshot_count": 0,
+        "tp": 100,
+        "fp": 1,
+        "fn": 7,
+        "measurement_success_count": 24,
+        "precision": 0.9900990099009901,
+        "recall": 0.9345794392523364,
+        "f1": 0.9615384615384616,
+        "footprint_iou_mean": 0.9112810446366895,
+        "matched_3d_iou_mean": 0.888219394091864,
+        "all_reference_3d_iou_mean": 0.8301115832634243,
+        "dimension_errors_mm": {
+          "height": {
+            "bias": 0.7097541761626301,
+            "count": 100,
+            "mae": 4.795837819030397,
+            "mean_relative_absolute": 0.02712102944220144,
+            "median_absolute": null,
+            "p95_absolute": null
+          },
+          "length": {
+            "bias": 0.820372185706744,
+            "count": 100,
+            "mae": 10.131881858457259,
+            "mean_relative_absolute": 0.027914842371627814,
+            "median_absolute": null,
+            "p95_absolute": null
+          },
+          "width": {
+            "bias": -3.23876447917952,
+            "count": 100,
+            "mae": 12.736235285727105,
+            "mean_relative_absolute": 0.03556439044477457,
+            "median_absolute": null,
+            "p95_absolute": null
+          }
+        }
       },
-      "disclosure_event_id": "audit-7a9d78f65f5f4df29da0f51756b0b81e"
+      "null_reasons": {
+        "dimension_errors_mm.height.median_absolute": "Held-out feedback keeps exact dimensional order statistics private",
+        "dimension_errors_mm.height.p95_absolute": "Held-out feedback keeps exact dimensional order statistics private",
+        "dimension_errors_mm.length.median_absolute": "Held-out feedback keeps exact dimensional order statistics private",
+        "dimension_errors_mm.length.p95_absolute": "Held-out feedback keeps exact dimensional order statistics private",
+        "dimension_errors_mm.width.median_absolute": "Held-out feedback keeps exact dimensional order statistics private",
+        "dimension_errors_mm.width.p95_absolute": "Held-out feedback keeps exact dimensional order statistics private"
+      }
+    },
+    "receipt_sha256": "e05e8560c70efe550ea66c1281f49913f1b5fde851e6a4d501a4a4c4681606a9",
+    "test_request": {
+      "schema_version": "boxlab-test-request/1",
+      "status": "approved",
+      "id": "test-request-355bdbf412804f9ba8481ed7832c3e96",
+      "run_ids": [
+        "run-6596bee7407640c29b3a1391f6f6f001"
+      ],
+      "release_id": "release-8cef034650a64712a319a7de6cc0d1d1",
+      "feedback_timing": "after_batch_complete",
+      "input_mode": "supplied_plane",
+      "feedback_released": false,
+      "authorization_sha256": "bf644dcde63b26ac5fb34707782f181ee7f8152e95f1352cebacf4ee6f96ceb0"
+    },
+    "disclosure": {
+      "feedback_released": true,
+      "sha256": "81208ad4cc87c4be797dfa789e11e994f17cfb69310c558f0543aa08812c492f"
     }
-  },
-  "public_export": {
-    "schema_version": "public-evidence-export/1",
-    "reference_evidence_sha256": "e23bcd5d41638487409b52dcce3ace3bb024c954c4cae6a65307f235fbc0a9d8",
-    "changes": [
-      "Removed nonpublic repository links and review administration metadata.",
-      "Translated schema, metric-version and artifact labels for public distribution.",
-      "Relabeled internal support-module paths under reference/ while retaining original file hashes.",
-      "Replaced internal tool descriptions and stage links with bundled computation and node references.",
-      "Recomputed public policy digests; reference policy digests remain alongside them.",
-      "Preserved candidates, scoring parameters, numerical outcomes, units, denominators and suppressed values."
-    ],
-    "reproducibility": "Full evaluation inputs are not distributed. Synthetic integration fixtures do not reproduce the complete benchmark."
   }
 }

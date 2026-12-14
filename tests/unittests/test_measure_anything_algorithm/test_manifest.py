@@ -43,12 +43,12 @@ def _write_evidence(root, manifest, evidence):
 def test_manifest_validates_installed_bytes_and_evidence():
     manifest = measure_anything.validate_manifest()
     assert manifest["candidate"]["id"] == measure_anything.ALGORITHM_ID
-    assert manifest["implementation"]["name"] == "fast_baseline_oak4_visibility_01"
+    assert manifest["implementation"]["name"] == "diverse_ad_hybrid_oak4_python_01"
     assert manifest["implementation"]["package_path"] == (
         "depthai_nodes/algorithms/measure_anything/implementation"
     )
     assert measure_anything.IMPLEMENTATION_NAME == "implementation"
-    assert manifest["source"]["configuration_version"] == "v002"
+    assert manifest["source"]["configuration_version"] == "v013"
     assert manifest["implementation"]["configuration_path"] == (
         "depthai_nodes/algorithms/measure_anything/implementation/scoped-settings.json"
     )
@@ -103,7 +103,9 @@ def test_manifest_validates_with_cp1252_default_encoding(monkeypatch):
 
 def test_editing_computation_fails_integrity_check(installed_copy):
     root, manifest = installed_copy
-    source = root / manifest["implementation"]["package_path"] / "geometry.py"
+    source = (
+        root / manifest["implementation"]["package_path"] / "refinement" / "geometry.py"
+    )
     source.write_text(source.read_text(encoding="utf-8") + "\n", encoding="utf-8")
     with pytest.raises(ValueError, match="File hash mismatch.*geometry.py"):
         _validate(root, manifest, check_bindings=False)
@@ -138,7 +140,7 @@ def test_frozen_configuration_cannot_change_with_port_hashes(installed_copy):
     key = manifest["implementation"]["configuration_path"]
     path = root / key
     settings = json.loads(path.read_text(encoding="utf-8"))
-    settings["configuration"]["detection"]["foreground_min_height_mm"] += 1
+    settings["configuration"]["a"]["grabcut_iterations"] += 1
     path.write_text(json.dumps(settings), encoding="utf-8")
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
     manifest["implementation"]["files_sha256"][key] = digest
@@ -162,7 +164,7 @@ def test_candidate_and_suppressed_metrics_are_checked(installed_copy):
         for part in key.split("."):
             value = value[part]
         assert value is None
-        assert evaluation["metrics"]["null_reasons"][key]
+        assert evaluation["null_reasons"][key]
     evaluation["metrics"]["dimension_errors_mm"]["height"]["median_absolute"] = 0
     _write_evidence(root, manifest, evidence)
     with pytest.raises(ValueError, match="Visualization metrics mismatch"):
@@ -203,7 +205,8 @@ def test_held_out_approval_matches_the_packaged_selected_candidate_receipt():
     held_out = _evidence(ROOT, manifest)["held_out_result"]
     request = held_out["test_request"]
     assert request["id"] == held_out["run"]["test_request_id"]
-    assert request["feedback_released"] is False
+    assert request["feedback_released"] is False  # At sealing, before disclosure.
+    assert held_out["disclosure"]["feedback_released"] is True
     assert held_out["run"]["candidate"]["candidate_id"] == measure_anything.ALGORITHM_ID
 
 
@@ -211,9 +214,9 @@ def test_predecessor_approval_is_rejected(installed_copy):
     root, manifest = installed_copy
     evidence = _evidence(root, manifest)
     evidence["held_out_result"]["test_request"].update(
-        id="test-request-8bbaac21223541948afcfd16bb0c6c35",
-        run_ids=["run-efd2b5483a4c452787a56f77e264e98e"],
-        authorization_id="test-grant-c4a80185c19f4f54b72364796855a30a",
+        id="test-request-predecessor",
+        run_ids=["run-predecessor"],
+        authorization_sha256="0" * 64,
     )
     _write_evidence(root, manifest, evidence)
     with pytest.raises(ValueError, match="Held-out approval is not linked"):
@@ -255,10 +258,8 @@ def test_source_to_port_mapping_is_complete_and_correct(installed_copy, change):
     elif change == "missing":
         mapping.clear()
     else:
-        mapping["geometry.py"], mapping["visibility.py"] = (
-            mapping["visibility.py"],
-            mapping["geometry.py"],
-        )
+        first, second = list(mapping)[:2]
+        mapping[first], mapping[second] = mapping[second], mapping[first]
     with pytest.raises(ValueError, match="Source-to-port mapping mismatch"):
         _validate(root, manifest, check_bindings=False)
 
@@ -269,7 +270,7 @@ def test_source_to_port_mapping_is_complete_and_correct(installed_copy, change):
         ("id", "test-request-other"),
         ("status", "pending"),
         ("run_ids", ["run-other"]),
-        ("authorization_id", "test-grant-other"),
+        ("authorization_sha256", "f" * 64),
         ("release_id", "release-other"),
         ("input_mode", "estimated_plane"),
         ("feedback_timing", "after_operator_release"),
@@ -327,7 +328,7 @@ def test_numpy_candidate_has_no_obsolete_kernel_assets_or_imports():
         (root / name).exists()
         for name in ("native.py", "kernels.cpp", "build_native.py")
     )
-    assert "numpy_ops.py" in {path.name for path in root.iterdir()}
+    assert (root / "refinement" / "numpy_ops.py").is_file()
     result = subprocess.run(
         [
             sys.executable,
@@ -404,20 +405,18 @@ def test_exported_policy_digest_covers_public_scoring_parameters(installed_copy)
         _validate(root, manifest, check_bindings=False)
 
 
-def test_every_visualization_stage_links_to_bundled_sources(installed_copy):
+def test_walkthrough_is_portable_and_identical_to_source(installed_copy):
     import re
 
     root, manifest = installed_copy
-    page = root / manifest["visualization"]["path"]
-    stages = re.findall(r"sources:\[(.*?)\],legend:", page.read_text(encoding="utf-8"))
-    assert len(stages) == 7
-    for stage in stages:
-        links = re.findall(r"\['([^']+)',", stage)
-        assert links
-        for link in links:
-            target = (page.parent / link).resolve()
-            assert target.is_relative_to((root / "depthai_nodes").resolve())
-            assert target.is_file(), link
+    reference = manifest["visualization"]
+    page = root / reference["path"]
+    assert hashlib.sha256(page.read_bytes()).hexdigest() == reference["source_sha256"]
+    html = page.read_text(encoding="utf-8")
+    assert not re.search(r'<(?:script|img|link)\b[^>]*\b(?:src|href)="(?!data:)', html)
+    for section in ("inputs", "method", "cases", "results", "provenance"):
+        assert f'href="#{section}"' in html
+        assert f'id="{section}"' in html
 
 
 def test_visualization_is_shipped_and_covered(installed_copy):
@@ -435,9 +434,12 @@ def test_visualization_cannot_reassign_metrics_with_updated_port_hash(installed_
     name = manifest["visualization"]["path"]
     page = root / name
     text = page.read_text(encoding="utf-8")
-    text = text.replace(
-        '"measurement_success_count":8', '"measurement_success_count":9'
-    )
+    value = _evidence(root, manifest)["validation"]["evaluation"]["metrics"][
+        "measurement_success_count"
+    ]
+    original = f'"measurement_success_count": {value}'
+    assert original in text
+    text = text.replace(original, '"measurement_success_count": -1', 1)
     page.write_text(text, encoding="utf-8")
     digest = hashlib.sha256(page.read_bytes()).hexdigest()
     manifest["implementation"]["files_sha256"][name] = digest

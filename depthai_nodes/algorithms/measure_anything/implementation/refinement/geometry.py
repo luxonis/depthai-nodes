@@ -1,5 +1,3 @@
-"""Foreground segmentation and support-plane cuboid fitting in millimeters."""
-
 from math import ceil
 from typing import cast
 
@@ -10,8 +8,8 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 
+from ..callbacks import Cuboid, PointCloud, Scene, Segment, SupportPlane
 from . import numpy_ops as ops
-from .scene import Cuboid, PointCloud, Scene, Segment, SupportPlane
 
 _PAIR_QUERY_NEIGHBOR_BUDGET = 8_000_000
 _BATCH_QUERY_NEIGHBOR_BUDGET = 2_000_000
@@ -68,10 +66,7 @@ def _cluster_voxels(
     span = 2 * ceil(radius_mm / size_mm) + 1
     max_neighbors = min(size, span**3)
     if size * max_neighbors <= _PAIR_QUERY_NEIGHBOR_BUDGET:
-        pairs = cast(
-            NDArray[np.intp], tree.query_pairs(radius_mm, output_type="ndarray")
-        )
-        rows, columns = pairs.T
+        rows, columns = tree.query_pairs(radius_mm, output_type="ndarray").T
         return _components(rows, columns, size)
 
     # Store only one batch of KD-tree edges. Collapse it to a forest of
@@ -82,11 +77,10 @@ def _cluster_voxels(
     weights = np.ones(size, dtype=np.int32)
     for start in range(0, size, batch_size):
         batch = nodes[start : start + batch_size]
-        neighbors = cast(
-            NDArray[np.object_],
-            tree.query_ball_point(centroids[batch], radius_mm, return_sorted=False),
+        neighbors = tree.query_ball_point(
+            centroids[batch], radius_mm, return_sorted=False
         )
-        rows = np.repeat(batch, list(map(len, neighbors)))
+        rows = np.repeat(batch, list(map(len, cast(list[list[int]], neighbors))))
         columns = np.concatenate(neighbors, dtype=np.int32)
         del neighbors
         forward = columns > rows
@@ -99,9 +93,9 @@ def _cluster_voxels(
             np.concatenate((left[distinct], right[distinct])),
             return_inverse=True,
         )
-        left_endpoints, right_endpoints = np.split(endpoints, 2)
         count, labels = _components(
-            left_endpoints, right_endpoints, len(representatives)
+            *cast(tuple[np.ndarray, np.ndarray], np.split(endpoints, 2)),
+            len(representatives),
         )
         sizes = weights[representatives]
         largest = np.zeros(count, dtype=np.int32)
@@ -126,49 +120,38 @@ def detect(
     *,
     heights: NDArray | None = None,
     foreground_min_height_mm: float,
-    foreground_max_height_mm: float,
+    foreground_max_height_mm: float | None,
     voxel_size_mm: float,
     cluster_radius_mm: float,
     cluster_min_voxels: int,
     cluster_min_points: int,
+    cluster_space: str = "xyz",
 ) -> list[Segment]:
-    """Propose connected foreground segments in source point order.
-
-    Height filtering selects points above the support plane. Voxel centroids
-    define connected components, and both voxel-count and point-count limits
-    determine which components survive. Visibility is checked by the enclosing
-    candidate callback after this proposal stage.
-
-    Args:
-        scene: Source XYZ and upward support plane in a common metric frame.
-        heights: Optional precomputed signed heights aligned with the cloud rows.
-        foreground_min_height_mm: Inclusive lower foreground height in millimeters.
-        foreground_max_height_mm: Inclusive upper foreground height in millimeters.
-        voxel_size_mm: Voxel side length for connectivity centroids.
-        cluster_radius_mm: Maximum centroid separation for a connectivity edge.
-        cluster_min_voxels: Minimum number of voxels in an accepted component.
-        cluster_min_points: Minimum number of source points in an accepted component.
-
-    Returns:
-        Segments in connected-component order. Each segment contains int32 cloud
-        indices in source-row order. No accepted components produces an empty list.
-
-    Raises:
-        ValueError: If the cloud is too large for int32 segment indices.
-    """
     xyz = scene.cloud.xyz_mm
     if len(xyz) > np.iinfo(np.int32).max + 1:
         raise ValueError("Cloud has too many rows for int32 segment indices")
     distances = (
         xyz @ scene.plane.normal + scene.plane.offset_mm if heights is None else heights
     )
-    rows = np.flatnonzero(
-        (distances >= foreground_min_height_mm)
-        & (distances <= foreground_max_height_mm)
-    ).astype(np.int32)
+    foreground = distances >= foreground_min_height_mm
+    if foreground_max_height_mm is not None:
+        foreground &= distances <= foreground_max_height_mm
+    rows = np.flatnonzero(foreground).astype(np.int32)
     if len(rows) < cluster_min_points:
         return []
-    centroids, point_to_voxel = _voxel_centroids(xyz[rows], voxel_size_mm)
+    if cluster_space not in {"xyz", "support_plane"}:
+        raise ValueError("cluster_space must be xyz or support_plane")
+    cluster_points = xyz[rows]
+    if cluster_space == "support_plane":
+        normal = np.asarray(scene.plane.normal)
+        tangent = np.eye(3)[np.argmin(np.abs(normal))]
+        tangent -= (tangent @ normal) * normal
+        tangent /= np.linalg.norm(tangent)
+        axes = np.stack((tangent, np.cross(normal, tangent)))
+        # Group disconnected observed surfaces by their support-plane footprint.
+        # Keep original XYZ rows for eligibility and measurement.
+        cluster_points = np.column_stack((cluster_points @ axes.T, np.zeros(len(rows))))
+    centroids, point_to_voxel = _voxel_centroids(cluster_points, voxel_size_mm)
     if len(centroids) < cluster_min_voxels:
         return []
     count, voxel_labels = _cluster_voxels(centroids, cluster_radius_mm, voxel_size_mm)
@@ -264,8 +247,15 @@ def _supported_height(
     quantile: float | None = None,
     quantile_window_mm: float | None = None,
     preserve_separated_extents: bool = False,
+    point_quantile: float | None = None,
 ) -> float | None:
-    maxima = ops.height_maxima(footprint_mm, heights_mm, voxel_size_mm, min_height_mm)
+    maxima = (
+        ops.height_maxima(footprint_mm, heights_mm, voxel_size_mm, min_height_mm)
+        if point_quantile is None
+        else ops.height_quantiles(
+            footprint_mm, heights_mm, voxel_size_mm, min_height_mm, point_quantile
+        )
+    )
     if len(maxima) < min_support_voxels:
         return None
     return _supported_extreme(
@@ -332,49 +322,10 @@ def measure(
     footprint_edge_quantile: float | None = None,
     height_cell_quantile: float | None = None,
     orientation_tail_fraction: float = 0.0,
+    height_point_quantile: float | None = None,
     extent_quantile_window_mm: float | None = None,
     preserve_separated_extents: bool = False,
 ) -> Cuboid | None:
-    """Fit supported footprint bounds and height for one eligible object's points.
-
-    Local voxel support removes isolated returns before fitting a rectangle in
-    the plane's tangent coordinates. Supported edge extrema refine the footprint.
-    Independent per-cell maxima determine the height. Points and plane must share
-    a coordinate frame, with a unit upward plane normal and millimeter units.
-
-    These arguments are bound internally from the selected frozen configuration.
-
-    Args:
-        parcel: Finite XYZ samples belonging to one eligible object.
-        plane: Support plane for footprint placement and signed heights.
-        outlier_voxel_size_mm: Voxel side length, also used for edge and height cells.
-        outlier_radius_mm: Search radius for neighboring support voxels.
-        outlier_min_neighbor_voxels: Required neighboring voxels, excluding the voxel
-            itself.
-        footprint_edge_band_mm: Band width for mutually supported edge extrema.
-        min_footprint_edge_cells: Required cross-strip extrema supporting an edge.
-        min_footprint_side_mm: Minimum accepted extent for either footprint side.
-        min_height_mm: Minimum height included in roof-support cells.
-        height_support_band_mm: Band width for mutually supported cell maxima.
-        min_height_support_voxels: Required cell maxima supporting a height.
-        footprint_edge_quantile: Optional quantile for supported footprint extrema.
-        height_cell_quantile: Optional quantile for supported height maxima.
-        orientation_tail_fraction: Fraction of voxel-centroid tails ignored when
-            refining orientation. Zero retains the initial rectangle orientation.
-        extent_quantile_window_mm: Optional window below the highest supported
-            extreme within which quantiles are evaluated.
-        preserve_separated_extents: Preserve a separated group containing the
-            highest supported extreme during quantile selection.
-
-    Returns:
-        A cuboid with its base center on the plane and length at least width.
-        ``height_mm=None`` denotes a usable footprint without supported height.
-        Returns ``None`` when too few supported points remain or the footprint is
-        smaller than the configured minimum side length.
-
-    Raises:
-        ValueError: If the orientation tail fraction or extent window is invalid.
-    """
     if not 0 <= orientation_tail_fraction < 0.5:
         raise ValueError("Orientation tail fraction must be in [0, 0.5)")
     if extent_quantile_window_mm is not None and not extent_quantile_window_mm > 0:
@@ -438,6 +389,7 @@ def measure(
         band_mm=height_support_band_mm,
         min_support_voxels=min_height_support_voxels,
         quantile=height_cell_quantile,
+        point_quantile=height_point_quantile,
         quantile_window_mm=extent_quantile_window_mm,
         preserve_separated_extents=preserve_separated_extents,
     )

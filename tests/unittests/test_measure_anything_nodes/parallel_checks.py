@@ -22,11 +22,13 @@ from depthai_nodes.node.measure_anything_detector.runtime import (
     settings_digest,
 )
 from depthai_nodes.node.measure_anything_detector.scene import prepare_scene
-from tests.measure_anything_reference.test_fast_baseline import (
+from tests.measure_anything_reference.test_hybrid import (
     PARCEL,
     render_scene,
     render_topdown,
     render_topdown_dropout,
+    weak_scene,
+    with_depth,
 )
 
 
@@ -139,6 +141,8 @@ def cases():
         render_topdown_dropout(),
         render_topdown_dropout(crop_width=156),
         render_scene((PARCEL,), blank_views=("color", "left", "right"))[0],
+        weak_scene(),
+        with_depth(one),
         one,
     ]
 

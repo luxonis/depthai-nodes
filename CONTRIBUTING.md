@@ -106,6 +106,10 @@ pytest tests/unittests
 Install the extra with `pip install -e ".[headless,dev,box-measurement]"` to run all box measurement tests. Without open3d, the tests in modules that call `pytest.importorskip("open3d")` are skipped. The message, box detector, and missing-open3d import tests still run.
 
 For MeasureAnything tests, install `pip install -e ".[headless,dev,measure-anything]"`.
+
+The `measure-anything` extra pins headless OpenCV 4.12.0.88 to match the evaluated
+implementation. Use a separate environment for GUI or contrib OpenCV.
+
 The frozen measurement dependencies do not support Python 3.14. CI runs these
 tests on Python 3.10 and 3.12, and the remaining unit tests also run on Python 3.14.
 

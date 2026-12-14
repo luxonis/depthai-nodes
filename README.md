@@ -68,6 +68,9 @@ Install the dependencies for `MeasureAnythingDetector` and `MeasureAnythingDimen
 pip install "depthai-nodes[headless,measure-anything]"
 ```
 
+The `measure-anything` extra pins headless OpenCV 4.12.0.88 to match the evaluated
+implementation. Use a separate environment for GUI or contrib OpenCV.
+
 See the [interactive algorithm guide](depthai_nodes/algorithms/measure_anything/implementation/visualization.html)
 for processing steps, accuracy and performance, and the
 [implementation record](docs/measure-anything/implementation.md) for provenance

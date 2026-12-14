@@ -1,5 +1,4 @@
-"""Calibrated image and depth evidence for measurement eligibility."""
-
+import os
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from typing import Literal, cast
@@ -14,8 +13,7 @@ from scipy.ndimage import (
     rank_filter,
 )
 
-from . import numpy_ops as ops
-from .scene import (
+from ..callbacks import (
     CameraView,
     CandidateDecision,
     Scene,
@@ -23,6 +21,8 @@ from .scene import (
     SupportPlane,
     project_points,
 )
+from . import numpy_ops as ops
+from .appearance import frame_connected_appearance
 
 ViewDecision = Literal["clear", "blocked", "uncertain"]
 _CHUNK_POINTS = 65_536
@@ -59,39 +59,6 @@ class _ViewGrids:
 
 @dataclass(frozen=True)
 class Visibility:
-    """Classify proposal visibility across calibrated images with a per-scene cache.
-
-    One clear retained view makes a candidate eligible. Candidates blocked in
-    every view are partially visible. Insufficient or conflicting evidence is
-    uncertain. Pixel thresholds apply to the delivered image grids, and depth
-    thresholds use millimeters. The factory supplies these frozen settings.
-
-    The cache belongs to one component instance. Scenes must not be processed
-    concurrently on that instance. Input arrays remain unchanged until all
-    projection and validation work for a scene has completed.
-
-    Attributes:
-        frame_margin_px: Required image margin around a projected silhouette.
-        frame_continuation_px: Maximum edge-to-frame distance checked for continuation.
-        boundary_band_px: Maximum pixel offset for probes around a silhouette edge.
-        boundary_contrast_window_px: Image window size for local contrast evidence.
-        boundary_exterior_px: Exterior image-window width for boundary evidence.
-        boundary_contrast_intensity: Minimum image-intensity contrast at an edge.
-        boundary_depth_gap_mm: Minimum depth difference supporting a boundary.
-        min_edge_support_fraction: Required supported fraction of each silhouette edge.
-        depth_cell_px: Pixel side length of a nearest-depth grid cell.
-        silhouette_close_radius_cells: Morphological closing radius in grid cells.
-        silhouette_simplify_px: Pixel tolerance for polygon approximation.
-        min_depth_coverage_fraction: Required observed coverage of the silhouette.
-        occlusion_depth_mm: Nearer-foreground gap used to identify occlusion.
-        occlusion_min_height_mm: Foreground height for occlusion evidence.
-        min_occlusion_cells: Minimum connected nearer-foreground area in grid cells.
-        max_hull_gap_fraction: Maximum fraction of convex-hull area missing from the
-            observed silhouette. Zero disables recovery.
-        projection_stride: Row stride for shared scene projection.
-        boundary_probe_stride: Stride factor reducing the number of edge samples.
-    """
-
     frame_margin_px: int
     frame_continuation_px: int
     boundary_band_px: int
@@ -110,12 +77,32 @@ class Visibility:
     max_hull_gap_fraction: float = 0.0
     projection_stride: int = 1
     boundary_probe_stride: int = 1
+    reject_frame_connected_appearance: bool = False
+    frame_appearance_distance: float = 20.0
+    frame_appearance_fraction: float = 0.25
+    frame_material_step: float = 15.0
+    frame_exclude_observed_plane: bool = True
+    frame_min_plane_coverage_fraction: float = 0.25
+    max_weak_edge_perimeter_fraction: float = 0.0
 
     _cache: dict = field(default_factory=dict, init=False, repr=False, compare=False)
 
     def __post_init__(self):
+        if not 0 <= self.max_weak_edge_perimeter_fraction < 1:
+            raise ValueError("max_weak_edge_perimeter_fraction must be in [0,1)")
+        if not 0 <= self.frame_min_plane_coverage_fraction < 1:
+            raise ValueError("frame_min_plane_coverage_fraction must be in [0, 1)")
+        if not np.isfinite(self.frame_material_step) or self.frame_material_step <= 0:
+            raise ValueError("frame_material_step must be positive and finite")
+        if not 0 < self.frame_appearance_fraction <= 1:
+            raise ValueError("frame_appearance_fraction must be in (0, 1]")
         if (
-            type(self.boundary_probe_stride) is not int  # noqa: E721 - frozen exact-type check
+            not np.isfinite(self.frame_appearance_distance)
+            or self.frame_appearance_distance <= 0
+        ):
+            raise ValueError("frame_appearance_distance must be positive and finite")
+        if (
+            type(self.boundary_probe_stride) not in (int,)
             or self.boundary_probe_stride < 1
         ):
             raise ValueError("boundary_probe_stride must be a positive integer")
@@ -123,14 +110,6 @@ class Visibility:
     def begin(
         self, scene, foreground_min_height_mm, pool: ThreadPoolExecutor, *, heights=None
     ):
-        """Reset scene state and schedule shared projections on the caller's pool.
-
-        Args:
-            scene: Scene whose arrays remain stable until scheduled work completes.
-            foreground_min_height_mm: Detection's lower foreground height threshold.
-            pool: Executor retained by the caller until all submitted work finishes.
-            heights: Optional signed heights aligned with the scene cloud rows.
-        """
         self._cache.clear()
         minimum = min(foreground_min_height_mm, self.occlusion_min_height_mm)
         active = (
@@ -164,24 +143,16 @@ class Visibility:
             )
             for view in scene.views
         }
+        if os.environ.get("BOXLAB_MAX_WORKERS") == "1":
+            for future in futures.values():
+                future.result()
         self._cache.update(
             scene=scene, projections=futures, included=included, foreground=foreground
         )
 
-    def prepare(self, scene: Scene, segments: list[Segment], *, pool=None) -> None:
-        """Prepare shared depth grids for one scene's nonoverlapping proposals.
-
-        Matching projections from ``begin`` are reused, and per-view grid work
-        completes before cached validation starts. Overlapping segments disable
-        the shared cache, so validation uses independent projections instead.
-        The caller remains responsible for completing work scheduled by ``begin``.
-
-        Args:
-            scene: Scene associated with the supplied segments.
-            segments: Proposed source-cloud row sets in candidate order.
-            pool: Optional caller-owned executor. An omitted pool creates an executor
-                scoped to this preparation call.
-        """
+    def prepare(
+        self, scene: Scene, segments: list[Segment], *, pool=None, appearance_scene=None
+    ) -> None:
         labels = np.zeros(len(scene.cloud.xyz_mm), dtype=np.int32)
         for label, segment in enumerate(segments, 1):
             if np.any(labels[segment.point_indices]):
@@ -255,7 +226,12 @@ class Visibility:
             )
 
         if pool is None:
-            with ThreadPoolExecutor(max_workers=len(scene.views) or 1) as owned_pool:
+            workers = (
+                1
+                if os.environ.get("BOXLAB_MAX_WORKERS") == "1"
+                else (len(scene.views) or 1)
+            )
+            with ThreadPoolExecutor(max_workers=workers) as owned_pool:
                 self._cache["views"] = dict(
                     zip(map(id, scene.views), owned_pool.map(finish, scene.views))
                 )
@@ -264,6 +240,19 @@ class Visibility:
                 zip(map(id, scene.views), pool.map(finish, scene.views))
             )
         self._cache["projections"] = {}
+        if self.reject_frame_connected_appearance:
+            self._cache["frame_appearance"] = {
+                id(view): frame_connected_appearance(
+                    appearance_scene if appearance_scene is not None else scene,
+                    view,
+                    cell_px=max(1, self.depth_cell_px // 2),
+                    color_distance=self.frame_appearance_distance,
+                    material_step=self.frame_material_step,
+                    exclude_observed_plane=self.frame_exclude_observed_plane,
+                    min_plane_coverage_fraction=self.frame_min_plane_coverage_fraction,
+                )
+                for view in scene.views
+            }
 
     def _grids(self, scene, view, label):
         grids = self._cache["views"][id(view)]
@@ -274,20 +263,6 @@ class Visibility:
         )
 
     def validate_candidate(self, scene: Scene, candidate: Segment) -> CandidateDecision:
-        """Return measurement eligibility from all retained calibrated views.
-
-        Prepared grids are reused only for the same scene object and an exactly
-        matching segment. Other candidates are projected independently. This call
-        checks clipping, observed depth coverage, occlusion and edge support.
-
-        Args:
-            scene: Scene supplying the cloud, plane and calibrated view pixels.
-            candidate: Source-cloud indices of one proposed object.
-
-        Returns:
-            ``eligible`` if any view is clear, ``partially_visible`` if every view
-            is blocked, or ``uncertain`` otherwise, including scenes with no views.
-        """
         cache = self._cache
         if cache.get("scene") is scene and len(candidate.point_indices):
             label = int(cache["labels"][candidate.point_indices[0]])
@@ -298,7 +273,13 @@ class Visibility:
                 for view in scene.views:
                     grids = self._grids(scene, view, label)
                     decision = self._view_decision(
-                        view, None, None, None, scene.plane, grids=grids
+                        view,
+                        None,
+                        None,
+                        None,
+                        scene.plane,
+                        grids=grids,
+                        frame_mask=cache.get("frame_appearance", {}).get(id(view)),
                     )
                     if decision == "clear":
                         return "eligible"
@@ -317,7 +298,22 @@ class Visibility:
         member[candidate.point_indices] = True
         decisions = []
         for view in scene.views:
-            decision = self._view_decision(view, points, xyz, member, scene.plane)
+            frame_mask = (
+                frame_connected_appearance(
+                    scene,
+                    view,
+                    cell_px=max(1, self.depth_cell_px // 2),
+                    color_distance=self.frame_appearance_distance,
+                    material_step=self.frame_material_step,
+                    exclude_observed_plane=self.frame_exclude_observed_plane,
+                    min_plane_coverage_fraction=self.frame_min_plane_coverage_fraction,
+                )
+                if self.reject_frame_connected_appearance
+                else None
+            )
+            decision = self._view_decision(
+                view, points, xyz, member, scene.plane, frame_mask=frame_mask
+            )
             if decision == "clear":
                 return "eligible"
             decisions.append(decision)
@@ -334,15 +330,16 @@ class Visibility:
         plane: SupportPlane,
         *,
         grids=None,
+        frame_mask=None,
     ) -> ViewDecision:
         height, width = view.image.shape[:2]
         cell = self.depth_cell_px
         shape = ((height + cell - 1) // cell, (width + cell - 1) // cell)
-        if grids is None:
-            assert points is not None, "Uncached visibility requires candidate points"
-            parcel_depth = _depth_grid(view, points, shape, cell)
-        else:
-            parcel_depth = grids[0]
+        parcel_depth = (
+            _depth_grid(view, cast(NDArray, points), shape, cell)
+            if grids is None
+            else grids[0]
+        )
         occupied = np.isfinite(parcel_depth)
         if not occupied.any():
             return "uncertain"
@@ -382,13 +379,8 @@ class Visibility:
             or (y + contour_height) * cell > height - self.frame_margin_px
         ):
             return "uncertain"
-
         region = cv2.drawContours(
-            np.zeros(shape, dtype=np.uint8),
-            [contour],
-            0,
-            cast(cv2.typing.Scalar, 1),
-            cv2.FILLED,
+            np.zeros(shape, dtype=np.uint8), [contour], 0, 1, cv2.FILLED
         )
         if np.count_nonzero(
             occupied & region
@@ -396,8 +388,7 @@ class Visibility:
             return "uncertain"
 
         if grids is None:
-            assert xyz is not None, "Uncached visibility requires the source cloud"
-            assert member is not None, "Uncached visibility requires membership"
+            xyz, member = cast(NDArray, xyz), cast(NDArray, member)
             outside_depth = np.full(shape, np.inf, dtype=np.float32)
             foreground_depth = np.full_like(outside_depth, np.inf)
             for start in range(0, len(xyz), _CHUNK_POINTS):
@@ -419,6 +410,14 @@ class Visibility:
             _, outside_depth, foreground_depth = grids
         if self._obstructed(parcel_depth, foreground_depth, region):
             return "blocked"
+        if frame_mask is not None:
+            continued = cv2.resize(
+                frame_mask, (shape[1], shape[0]), interpolation=cv2.INTER_AREA
+            )
+            if np.mean(continued[occupied]) >= self.frame_appearance_fraction:
+                # Appearance continuation without a geometric clipping witness
+                # is ambiguous when depth is missing along a floor pattern.
+                return "uncertain"
         if self._edges_supported(view, contour, parcel_depth, outside_depth):
             return "clear"
         if not self.max_hull_gap_fraction:
@@ -430,11 +429,7 @@ class Visibility:
         if not 0 < gap_area <= self.max_hull_gap_fraction * hull_area:
             return "uncertain"
         hull_region = cv2.drawContours(
-            np.zeros(shape, dtype=np.uint8),
-            [hull],
-            0,
-            cast(cv2.typing.Scalar, 1),
-            cv2.FILLED,
+            np.zeros(shape, dtype=np.uint8), [hull], 0, 1, cv2.FILLED
         )
         if np.count_nonzero(
             occupied & hull_region
@@ -458,7 +453,7 @@ class Visibility:
         outside_depth: NDArray,
         *,
         check_frame_continuation: bool = False,
-    ) -> bool:
+    ) -> bool | np.bool_:
         cell = self.depth_cell_px
         polygon = cv2.approxPolyDP(contour, self.silhouette_simplify_px / cell, True)[
             :, 0
@@ -467,6 +462,10 @@ class Visibility:
             return False
         vertices = (polygon + 0.5) * cell
         orientation = np.sign(cv2.contourArea(contour, oriented=True))
+        perimeter = float(
+            np.linalg.norm(np.roll(vertices, -1, axis=0) - vertices, axis=1).sum()
+        )
+        weak_length, supported_length = 0.0, 0.0
         for start, end in zip(vertices, np.roll(vertices, -1, axis=0)):
             delta = end - start
             length = np.linalg.norm(delta)
@@ -487,19 +486,47 @@ class Visibility:
             depth_evidence = self._depth_boundary(
                 parcel_depth, outside_depth, samples, outward
             )
-            if np.mean(depth_evidence) >= self.min_edge_support_fraction:
-                continue
-            image_evidence = np.zeros(len(samples), dtype=bool)
-            unresolved = ~depth_evidence
-            image_evidence[unresolved] = self._image_boundary(
-                view.image, parcel_depth, samples[unresolved], outward
+            support = float(np.mean(depth_evidence))
+            if support >= self.min_edge_support_fraction:
+                if not self.max_weak_edge_perimeter_fraction:
+                    continue
+            else:
+                image_evidence = np.zeros(len(samples), dtype=bool)
+                unresolved = ~depth_evidence
+                continuation = None
+                if self.max_weak_edge_perimeter_fraction:
+                    evidence, continuation = self._image_boundary_details(
+                        view.image, parcel_depth, samples[unresolved], outward
+                    )
+                else:
+                    evidence = self._image_boundary(
+                        view.image, parcel_depth, samples[unresolved], outward
+                    )
+                image_evidence[unresolved] = evidence
+                support = float(np.mean(image_evidence | depth_evidence))
+                if (
+                    support < self.min_edge_support_fraction
+                    and continuation is not None
+                    and np.any(continuation)
+                ):
+                    # Explicit material at the nearby frame is not merely a
+                    # missing boundary probe and cannot spend the weak budget.
+                    return False
+            if support < self.min_edge_support_fraction:
+                if not self.max_weak_edge_perimeter_fraction:
+                    return False
+                weak_length += length
+                if weak_length > self.max_weak_edge_perimeter_fraction * perimeter:
+                    return False
+            supported_length += length * support
+        return (
+            not self.max_weak_edge_perimeter_fraction
+            or weak_length == 0
+            or (
+                perimeter > 0
+                and supported_length >= self.min_edge_support_fraction * perimeter
             )
-            if (
-                np.mean(image_evidence | depth_evidence)
-                < self.min_edge_support_fraction
-            ):
-                return False
-        return True
+        )
 
     def _obstructed(
         self,
@@ -536,13 +563,12 @@ class Visibility:
             unresolved = gap & ~np.isfinite(neighbors) & np.isfinite(outside_depth)
             if unresolved.any():
                 observed = (observed_region != 0) & np.isfinite(parcel_depth)
-                nearest = cast(
-                    NDArray[np.int32],
-                    distance_transform_edt(
-                        ~observed, return_distances=False, return_indices=True
-                    ),
+                nearest = distance_transform_edt(
+                    ~observed, return_distances=False, return_indices=True
                 )
-                neighbors[unresolved] = parcel_depth[tuple(nearest[:, unresolved])]
+                neighbors[unresolved] = parcel_depth[
+                    tuple(cast(np.ndarray, nearest)[:, unresolved])
+                ]
         nearer = np.isfinite(neighbors) & (
             outside_depth + self.occlusion_depth_mm < neighbors
         )
@@ -558,6 +584,15 @@ class Visibility:
         samples: NDArray,
         outward: NDArray,
     ) -> NDArray[np.bool_]:
+        return self._image_boundary_details(image, parcel_depth, samples, outward)[0]
+
+    def _image_boundary_details(
+        self,
+        image: NDArray,
+        parcel_depth: NDArray,
+        samples: NDArray,
+        outward: NDArray,
+    ) -> tuple[NDArray[np.bool_], NDArray[np.bool_]]:
         inner_width = self.boundary_contrast_window_px
         outer_width = self.boundary_exterior_px
         band = self.boundary_band_px
@@ -612,7 +647,7 @@ class Visibility:
         ]
         separates = np.any(matches_parcel & contrast & fits_image, axis=1)
         continues = self._continues_to_frame(image, samples, outward, reference)
-        return on_parcel & separates & ~continues
+        return on_parcel & separates & ~continues, continues
 
     def _continues_to_frame(
         self,
