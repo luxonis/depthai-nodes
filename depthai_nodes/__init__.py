@@ -20,7 +20,7 @@ from .constants import *
 from .logging import setup_logging
 from .message import *
 
-__version__ = "0.9.0"
+__version__ = "0.10.0"
 
 
 setup_logging()
