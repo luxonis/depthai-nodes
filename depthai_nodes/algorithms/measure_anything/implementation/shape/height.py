@@ -290,7 +290,9 @@ def spatial_witness(
     )
     for index in np.flatnonzero(supported):
         rows = tree.query_ball_point(centers[index], radius, workers=1)
-        cast(np.ndarray, supported)[index] = _has_observed_span(centers[rows], span)
+        cast(np.ndarray, supported)[index] = _has_observed_span(
+            centers[cast(list[int], rows)], span
+        )
     if not np.any(supported):
         return baseline, dict(
             reason="no_spatially_supported_upper_feature", upper_cell_count=len(centers)

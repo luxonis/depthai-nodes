@@ -298,7 +298,9 @@ class Geometry:
         nearest = ndimage.distance_transform_edt(
             missing, return_distances=False, return_indices=True
         )
-        covered = window < inside[tuple(nearest)] - p.occlusion_depth_mm
+        covered = (
+            window < inside[tuple(cast(np.ndarray, nearest))] - p.occlusion_depth_mm
+        )
         return "uncertain" if occluded(covered) else "eligible"
 
     def clear_footprint(self, view, pixels, visual):
@@ -349,7 +351,9 @@ class Geometry:
         nearest = ndimage.distance_transform_edt(
             ~np.isfinite(inside), return_distances=False, return_indices=True
         )
-        covered = window < inside[tuple(nearest)] - p.occlusion_depth_mm
+        covered = (
+            window < inside[tuple(cast(np.ndarray, nearest))] - p.occlusion_depth_mm
+        )
         for mask in (observed, image):
             area = cv2.countNonZero(cv2.erode(mask.view(np.uint8), square))
             if (

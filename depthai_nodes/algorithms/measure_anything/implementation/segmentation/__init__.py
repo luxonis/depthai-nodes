@@ -306,7 +306,7 @@ class Algorithm:
         mean = sums / np.maximum(count, 1)
         missing = count == 0
         distance, nearest = ndimage.distance_transform_edt(missing, return_indices=True)
-        filled = mean[tuple(nearest)]
+        filled = mean[tuple(cast(np.ndarray, nearest))]
         smoothed = ndimage.median_filter(filled, size=p.median_cells)
         mask = (
             (smoothed > p.elevation_mm)
@@ -906,7 +906,7 @@ class Algorithm:
         nearest = ndimage.distance_transform_edt(
             ~np.isfinite(depth), return_distances=False, return_indices=True
         )
-        expected = depth[tuple(nearest)]
+        expected = depth[tuple(cast(np.ndarray, nearest))]
         boundary = cv2.dilate(mask, np.ones((5, 5), np.uint8)).astype(
             bool
         ) & ~mask.astype(bool)
@@ -1037,7 +1037,7 @@ class Algorithm:
             nearest = ndimage.distance_transform_edt(
                 ~valid_depth, return_distances=False, return_indices=True
             )
-            expected = inside_depth[tuple(nearest)]
+            expected = inside_depth[tuple(cast(np.ndarray, nearest))]
             if scene_depth_cache is None:
                 outside_depth = self.full_scene_depth(view, projected)
             else:

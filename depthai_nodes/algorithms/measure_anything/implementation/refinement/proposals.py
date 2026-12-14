@@ -119,7 +119,7 @@ def image_height_proposals(
     grid, known = grid.reshape(height, width), known.reshape(height, width)
     distance, nearest = distance_transform_edt(~known, return_indices=True)
     fill = ~known & (distance <= fill_distance_cells)
-    grid[fill] = grid[tuple(nearest[:, fill])]
+    grid[fill] = grid[tuple(cast(np.ndarray, nearest)[:, fill])]
     filtered = median_filter(grid, size=median_size, mode="constant", cval=0)
     foreground = (filtered >= foreground_min_height_mm).astype(np.uint8)
     if foreground_max_height_mm is not None:

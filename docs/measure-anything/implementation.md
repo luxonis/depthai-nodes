@@ -58,12 +58,21 @@ feedback disclosure. Median and 95th-percentile test errors remain suppressed.
 Individual matches, ranked examples and raw receipts are unavailable here.
 
 The [synthetic comparison](comparison.json) checks the port against the frozen
-archive on one host. It checks decisions and ordered row indices before fitted
+archive on Apple Silicon. It checks decisions and ordered row indices before fitted
 dimensions and poses. It covers empty and repeated scenes, separate objects,
 missing observations, weak evidence, a cropped view and calibrated depth.
 Run `python -m pytest tests/measure_anything_reference` with the extra installed.
 Use `from depthai_nodes.algorithms.measure_anything import validate_manifest`
 and call `validate_manifest()` to verify an installed package offline.
+
+The archived computation and port also matched exactly on Linux AMD64 with
+the same numerical dependencies. In the dropout and weak-contrast scenes,
+NumPy can round the angle of a negative horizontal edge to float32 π or the
+adjacent lower value. This changes which orientations reach the footprint fit.
+The [regression test](../../tests/measure_anything_reference/test_hybrid.py)
+selects the corresponding archived geometry using the edge angle before checking
+the output. It keeps the same absolute tolerance of 1e-8, zero relative tolerance,
+and exact decisions and ordered index hashes on both paths.
 
 ## Limits
 

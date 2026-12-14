@@ -66,7 +66,9 @@ def _cluster_voxels(
     span = 2 * ceil(radius_mm / size_mm) + 1
     max_neighbors = min(size, span**3)
     if size * max_neighbors <= _PAIR_QUERY_NEIGHBOR_BUDGET:
-        rows, columns = tree.query_pairs(radius_mm, output_type="ndarray").T
+        rows, columns = cast(
+            np.ndarray, tree.query_pairs(radius_mm, output_type="ndarray").T
+        )
         return _components(rows, columns, size)
 
     # Store only one batch of KD-tree edges. Collapse it to a forest of
