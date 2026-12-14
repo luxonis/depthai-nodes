@@ -18,7 +18,11 @@ under `if __name__ == "__main__":` so spawned workers can import the main module
 Direct `process()` calls remain synchronous. Use them only when streaming is stopped.
 
 Each worker owns one 15 MiB shared memory slot. Linux needs at least 4 MiB free
-in `/dev/shm` beyond these slots. The parent keeps the SDK messages, the selected
+in `/dev/shm` beyond these slots. The parent reserves all Linux slots with
+`posix_fallocate` before starting workers. Unsupported allocation or insufficient
+space fails startup. Spawned workers verify the OpenCV and NumPy/SciPy BLAS
+thread limits. Accelerate requires macOS 15 or later for this check.
+Use the inline default where the installed backend cannot be verified. The parent keeps the SDK messages, the selected
 plane and source timestamps. Workers receive numerical data and calibration.
 The detector publishes each result in input order and copies selected points before
 reusing that slot. A slow earlier frame can delay later results. The dimensioner
@@ -77,7 +81,13 @@ and exact decisions and ordered index hashes on both paths.
 ## Limits
 
 Preserve the scene's plane, unrectified camera grids, calibration and point order.
-The depth rectangle is optional. Do not invent a projection when it is absent.
+Validation used NV12 decoded to 2000 × 1500 RGB and two unrectified GRAY8
+views at 1280 × 800. Of 88 validation snapshots, 70 supplied a rectified
+768 × 480 depth grid and 18 supplied none. Keep the actual calibrated grid
+when available. With no depth grid, set only the extrinsics on a default
+`dai.ImgTransformation()` and attach it to the point cloud. Specify the common
+reference socket and device used by the image views. Partial grid metadata
+fails the frame. The adapter never derives a grid from XYZ.
 A failed frame, an empty result and an incomplete fit have different meanings.
 The source scores do not establish device throughput or downstream accuracy.
 Roll back by restoring the entire previously verified package and dependencies.

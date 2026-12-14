@@ -70,9 +70,9 @@ def _upward_support_plane(supportPlane: SupportPlane) -> SupportPlane:
     return supportPlane
 
 
-def _pose_to_reference(metadata: dai.ImgTransformation):
+def _pose_to_reference(metadata: dai.ImgTransformation, *, reference_only=False):
     try:
-        if metadata is None or not metadata.isValid():
+        if metadata is None or (not reference_only and not metadata.isValid()):
             raise SceneInputError("missing_camera_metadata")
         extrinsics = metadata.getExtrinsics()
         if not extrinsics.hasValidRotationMatrix():
@@ -156,11 +156,28 @@ def prepare_scene(
         raise SceneInputError("invalid_point_cloud")
     xyz.flags.writeable = False
     depth = pointCloud.getTransformation()
-    reference, pose = _pose_to_reference(depth)
     width, height = depth.getSize()
-    if width <= 0 or height <= 0:
+    reference_only = (width, height) == (0, 0)
+    reference, pose = _pose_to_reference(depth, reference_only=reference_only)
+    if reference_only:
+        # The SDK marks a gridless transformation invalid even with valid
+        # extrinsics. Accept only the default projection fields in this case.
+        if (
+            depth.getSourceSize() != (0, 0)
+            or depth.getSrcCrops()
+            or depth.getDistortionCoefficients()
+            or depth.getDistortionModel() != dai.CameraModel.Perspective
+            or not np.array_equal(depth.getSourceIntrinsicMatrix(), np.eye(3))
+            or not np.array_equal(depth.getIntrinsicMatrix(), np.eye(3))
+            or not np.array_equal(depth.getTransformationMatrix(), np.eye(3))
+            or reference[1] == dai.CameraBoardSocket.AUTO
+        ):
+            raise SceneInputError("invalid_depth_grid")
+        domain = None
+    elif width > 0 and height > 0:
+        domain = CameraDomain("depth", width, height, *_calibration(depth, pose))
+    else:
         raise SceneInputError("invalid_depth_grid")
-    domain = CameraDomain("depth", width, height, *_calibration(depth, pose))
     frame = f"{reference[0]}/{reference[1].name}"
     views = []
     for role, imgFrame in zip(("color", "left", "right"), (color, left, right)):

@@ -1,13 +1,16 @@
 """Real spawn, transport, lifecycle and streaming regressions, without SDK mocks."""
 
+import errno
 import hashlib
 import json
 import multiprocessing
 import os
+import sys
 import time
 import unittest
 from dataclasses import asdict, replace
 from datetime import timedelta
+from unittest.mock import patch
 
 import depthai as dai
 import numpy as np
@@ -15,7 +18,7 @@ from checks import PLANE, Source, candidate, messages, metadata, stamp
 
 from depthai_nodes.algorithms import measure_anything as algorithm
 from depthai_nodes.node import MeasureAnythingDetector, MeasureAnythingDimensioner
-from depthai_nodes.node.measure_anything_detector import transport
+from depthai_nodes.node.measure_anything_detector import runtime, transport
 from depthai_nodes.node.measure_anything_detector.runtime import (
     Supervisor,
     manifest_digest,
@@ -54,7 +57,7 @@ def controlled_worker(connection, name, identity):
                 candidate=algorithm.ALGORITHM_ID,
                 settings=settings_digest(),
                 manifest=manifest_digest(),
-                limits={"opencv": 1},
+                limits=runtime.isolate_threads(),
                 pid=os.getpid(),
             ),
         )
@@ -103,7 +106,7 @@ def partial_reply(connection, name, identity):
             candidate=algorithm.ALGORITHM_ID,
             settings=settings_digest(),
             manifest=manifest_digest(),
-            limits={"opencv": 1},
+            limits=runtime.isolate_threads(),
             pid=os.getpid(),
         ),
     )
@@ -169,6 +172,25 @@ def canonical(candidates, scene, components):
 
 
 class TransportTests(unittest.TestCase):
+    @unittest.skipIf(sys.platform == "win32", "POSIX file descriptors")
+    def test_partial_high_descriptor(self):
+        import fcntl
+        import resource
+        import struct
+        from multiprocessing.connection import Connection
+
+        if resource.getrlimit(resource.RLIMIT_NOFILE)[0] <= 1024:
+            self.skipTest("Descriptor limit too low")
+        reader, writer = multiprocessing.Pipe()
+        with reader, writer, Connection(
+            fcntl.fcntl(reader.fileno(), fcntl.F_DUPFD, 1024)
+        ) as high:
+            receiver = transport.Receiver(high)
+            os.write(writer.fileno(), struct.pack("!i", 2) + b"{")
+            self.assertEqual(receiver.try_receive(), (False, None))
+            os.write(writer.fileno(), b"}")
+            self.assertEqual(receiver.try_receive(), (True, {}))
+
     def test_checked_layout_aliases_overflows_and_unsorted_indices(self):
         memory = bytearray(transport.CAPACITY)
         scene = small_scene()
@@ -226,6 +248,55 @@ class TransportTests(unittest.TestCase):
 
 
 class RuntimeTests(unittest.TestCase):
+    @unittest.skipUnless(sys.platform == "linux", "Linux tmpfs")
+    def test_reservation_failure_before_writes_or_spawn(self):
+        pool = Supervisor(2)
+        with patch.object(runtime, "SharedMemory") as memory, patch.object(
+            os, "posix_fallocate", side_effect=[None, OSError(errno.ENOSPC, "full")]
+        ) as allocate, patch.object(pool, "_spawn") as spawn:
+            slots = [unittest.mock.MagicMock(_fd=i) for i in (21, 22)]
+            memory.side_effect = slots
+            with self.assertRaises(OSError) as exc:
+                pool.start()
+            self.assertEqual(exc.exception.errno, errno.ENOSPC)
+            self.assertEqual(allocate.call_count, 2)
+            spawn.assert_not_called()
+            for slot in slots:
+                slot.buf.__setitem__.assert_not_called()
+                slot.close.assert_called_once()
+                slot.unlink.assert_called_once()
+            self.assertTrue(pool.closed)
+
+    def test_worker_must_verify_both_numeric_backends(self):
+        self.assertFalse(runtime.verified_limits({"opencv": 1}))
+        self.assertFalse(runtime.verified_limits({"opencv": 1, "numpy:openblas": 1}))
+        self.assertFalse(
+            runtime.verified_limits(
+                {"opencv": 1, "numpy:accelerate": 1, "scipy:accelerate": 0}
+            )
+        )
+
+    @unittest.skipUnless(sys.platform == "darwin", "Accelerate")
+    def test_accelerate_limit_is_local_to_spawned_worker(self):
+        import ctypes
+
+        blas = ctypes.CDLL("/System/Library/Frameworks/Accelerate.framework/Accelerate")
+        if not hasattr(blas, "BLASGetThreading"):
+            self.skipTest("Accelerate thread API requires macOS 15")
+        before = blas.BLASGetThreading()
+        pool = Supervisor(1)
+        with self.assertLogs(runtime.logger, level="DEBUG") as records:
+            try:
+                pool.start()
+            finally:
+                pool.close()
+        if (
+            np.__config__.CONFIG["Build Dependencies"]["blas"]["name"].lower()
+            == "accelerate"
+        ):
+            self.assertIn("'numpy:accelerate': 1", " ".join(records.output))
+        self.assertEqual(blas.BLASGetThreading(), before)
+
     def test_actual_overlap_reversed_completions_slot_ownership_and_bounds(self):
         before = set(p.pid for p in multiprocessing.active_children())
         pool = Supervisor(2, entrypoint=controlled_worker).start()
@@ -309,6 +380,16 @@ class RuntimeTests(unittest.TestCase):
             self.assertIsNotNone(pool.fatal)
         finally:
             pool.close()
+
+    def test_pipeline_stop_during_startup_releases_every_slot(self):
+        pool = Supervisor(2, running=lambda: False).start()
+        self.assertTrue(pool.closed)
+        self.assertIsNone(pool.fatal)
+        for slot in pool.slots:
+            self.assertIsNone(slot.process)
+            self.assertIsNone(slot.connection)
+            with self.assertRaises(FileNotFoundError):
+                runtime.SharedMemory(name=slot.memory.name)
 
     def test_partial_startup_two_instances_and_cancel(self):
         pool = Supervisor(2, entrypoint=bad_ready)
@@ -415,10 +496,17 @@ class StreamingTests(unittest.TestCase):
         for sequence, scene in enumerate(scenes, 1):
             cloud = dai.PointCloudData()
             cloud.setPoints(scene.cloud.xyz_mm)
-            view = scene.views[0]
-            cloud.setTransformation(
-                metadata(size=view.image.shape[1::-1], intrinsics=view.intrinsics)
-            )
+            depth = scene.depth_view
+            if depth is None:
+                transformation = dai.ImgTransformation()
+                transformation.setExtrinsics(metadata().getExtrinsics())
+            else:
+                transformation = metadata(
+                    size=(depth.width, depth.height),
+                    intrinsics=depth.intrinsics,
+                    pose=np.linalg.inv(depth.scene_to_camera_mm),
+                )
+            cloud.setTransformation(transformation)
             views = []
             for index, view in enumerate(scene.views):
                 image = dai.ImgFrame()
@@ -443,6 +531,23 @@ class StreamingTests(unittest.TestCase):
                         normal=scene.plane.normal, offset_mm=scene.plane.offset_mm
                     ),
                 )
+            )
+        components = algorithm.create_components()
+        for (group, plane), original in zip(inputs, scenes):
+            decoded = prepare_scene(*group, plane)
+            if original.depth_view is None:
+                self.assertIsNone(decoded.depth_view)
+            else:
+                self.assertEqual(
+                    decoded.depth_view.intrinsics, original.depth_view.intrinsics
+                )
+                self.assertEqual(
+                    (decoded.depth_view.width, decoded.depth_view.height),
+                    (original.depth_view.width, original.depth_view.height),
+                )
+            self.assertEqual(
+                canonical(components.find_candidates(decoded), decoded, components),
+                canonical(components.find_candidates(original), original, components),
             )
         controls = []
         for count in (1, 3):

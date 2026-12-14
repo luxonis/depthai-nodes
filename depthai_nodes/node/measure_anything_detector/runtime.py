@@ -36,13 +36,24 @@ def manifest_digest():
     ).hexdigest()
 
 
-def isolate_threads():
-    """Change only the spawned interpreter, including already loaded BLAS pools.
+def verified_limits(limits):
+    """Require a measured limit for each numerical backend before accepting READY."""
+    return (
+        isinstance(limits, dict)
+        and limits.get("opencv") == 1
+        and all(type(value) in (int,) and value == 1 for value in limits.values())
+        and all(
+            any(
+                f"{module}:{backend}" in limits
+                for backend in ("openblas", "accelerate")
+            )
+            for module in ("numpy", "scipy")
+        )
+    )
 
-    NumPy/SciPy wheels expose OpenBLAS control symbols. Unknown loaded pools fail READY
-    rather than claiming an environment variable changed an active pool. The bundled's
-    internal settings remain unchanged.
-    """
+
+def isolate_threads():
+    """Limit the pinned wheels on the spawned thread that runs detection."""
     import cv2
     import numpy
     import scipy.linalg
@@ -51,25 +62,47 @@ def isolate_threads():
         os.environ[name] = "1"
     cv2.setNumThreads(0 if sys.platform == "darwin" else 1)
     limits = {"opencv": cv2.getNumThreads()}
-    roots = [
-        Path(numpy.__file__).parent,
-        Path(scipy.__file__).parent,
-        Path(cv2.__file__).parent,
-    ]
-    libraries = set()
-    for root in roots:
+    libraries = {}
+    for module in (numpy, scipy, cv2):
+        if not module.__file__:
+            raise RuntimeError("Cannot locate worker numerical libraries")
+        root = Path(module.__file__).parent
+        if module is not cv2:
+            config = getattr(module.__config__, "CONFIG", {})
+            backend = (
+                config.get("Build Dependencies", {})
+                .get("blas", {})
+                .get("name", "")
+                .lower()
+            )
+            if backend == "accelerate":
+                blas = ctypes.CDLL(
+                    "/System/Library/Frameworks/Accelerate.framework/Accelerate"
+                )
+                if not hasattr(blas, "BLASSetThreading") or not hasattr(
+                    blas, "BLASGetThreading"
+                ):
+                    raise RuntimeError(
+                        "Verifying Accelerate threads requires macOS 15 or newer"
+                    )
+                # BLAS_THREADING_SINGLE_THREADED is 1 in vecLib/thread_api.h.
+                if blas.BLASSetThreading(1) != 0:
+                    raise RuntimeError("Cannot set Accelerate to single-threaded mode")
+                limits[f"{root.name}:accelerate"] = blas.BLASGetThreading()
+            elif "openblas" not in backend:
+                raise RuntimeError(
+                    f"Cannot verify {root.name} BLAS backend: {backend!r}"
+                )
         for directory in (
             root / ".dylibs",
             root / ".libs",
             root.parent / (root.name + ".libs"),
         ):
             if directory.is_dir():
-                libraries.update(
-                    p
-                    for p in directory.iterdir()
-                    if "openblas" in p.name or "gomp" in p.name
-                )
-    for path in sorted(libraries):
+                for path in directory.iterdir():
+                    if "openblas" in path.name or "gomp" in path.name:
+                        libraries[path] = root.name
+    for path, module_name in sorted(libraries.items()):
         library = ctypes.CDLL(str(path))
         found = False
         for prefix, suffix in (
@@ -89,6 +122,7 @@ def isolate_threads():
                 setter(1)
                 getter.restype = ctypes.c_int
                 limits[path.name] = getter()
+                limits[f"{module_name}:openblas"] = limits[path.name]
                 found = True
                 break
         if not found and "gomp" in path.name:
@@ -97,7 +131,7 @@ def isolate_threads():
             found = True
         if not found:
             raise RuntimeError(f"Cannot verify thread isolation for {path.name}")
-    if any(n != 1 for n in limits.values()):
+    if not verified_limits(limits):
         raise RuntimeError(f"Worker thread limits not applied: {limits}")
     return limits
 
@@ -233,16 +267,25 @@ class Supervisor:
             ):
                 raise RuntimeError("Insufficient shared memory including 4 MiB reserve")
         try:
-            for index in range(self.count):
+            for _ in range(self.count):
                 slot = Slot(SharedMemory(create=True, size=transport.CAPACITY))
                 self.slots.append(slot)
-                # Touch the allocated pages after checking container capacity.
-                assert slot.memory.buf is not None
-                slot.memory.buf[:] = b"\0" * transport.CAPACITY
+                if sys.platform == "linux":
+                    # ftruncate leaves sparse tmpfs pages. A concurrent allocation
+                    # after statvfs could otherwise cause SIGBUS on first write.
+                    fd = getattr(slot.memory, "_fd", -1)
+                    allocate = getattr(os, "posix_fallocate", None)
+                    if fd < 0 or allocate is None:
+                        raise RuntimeError("Cannot reserve Linux shared memory")
+                    allocate(fd, 0, transport.CAPACITY)
+            for index in range(self.count):
                 self._spawn(index)
             while not all(slot.ready for slot in self.slots):
                 if not self.running():
-                    raise RuntimeError("Worker startup cancelled")
+                    # The pipeline may stop while spawned interpreters import.
+                    # Release their slots without reporting a node failure.
+                    self.close()
+                    return self
                 self.poll(starting=True)
                 if self.fatal:
                     raise RuntimeError(self.fatal)
@@ -365,9 +408,7 @@ class Supervisor:
                             or response.get("settings") != self.settings
                             or response.get("manifest") != self.manifest
                             or response.get("pid") != slot.process.pid
-                            or not isinstance(response.get("limits"), dict)
-                            or response["limits"].get("opencv") != 1
-                            or any(n != 1 for n in response["limits"].values())
+                            or not verified_limits(response.get("limits"))
                         ):
                             raise ValueError("READY mismatch")
                         slot.ready = True

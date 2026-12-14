@@ -51,7 +51,9 @@ class MeasureAnythingDetector(dai.node.ThreadedHostNode):
     Processing continues without resizing, rectification or threshold scaling.
     The point cloud's transformation describes the retained depth rectangle
     (768x480 aligned depth in the example), even after invalid rows are removed.
-    No validity mask or synthetic depth image is inferred from XYZ.
+    When no depth rectangle exists, attach a default ``dai.ImgTransformation()``
+    with only its extrinsics set to the calibrated reference. Partial grids are
+    rejected. No validity mask or synthetic depth image is inferred from XYZ.
 
     Each image's ``ImgTransformation`` must describe its delivered pixels,
     including intrinsics, distortion, crop/scale and camera pose. All inputs

@@ -427,6 +427,23 @@ class ConversionTests(unittest.TestCase):
                     actual[:, :2], expected.reshape(-1, 2), atol=1e-9, rtol=0
                 )
 
+    def test_reference_only_depth_rejects_partial_or_mismatched_metadata(self):
+        for change in (
+            lambda t: t.setSourceSize(32, 24),
+            lambda t: t.setSize(32, 0),
+            lambda t: t.setIntrinsicMatrix(K),
+            lambda t: t.setDistortionCoefficients([0.0] * 4),
+            lambda t: t.setDistortionModel(dai.CameraModel.Fisheye),
+            lambda t: t.setExtrinsics(metadata(device="another").getExtrinsics()),
+        ):
+            inputs = messages()
+            transformation = dai.ImgTransformation()
+            transformation.setExtrinsics(metadata().getExtrinsics())
+            change(transformation)
+            inputs[0].setTransformation(transformation)
+            with self.assertRaises(ValueError):
+                prepare_scene(*inputs, PLANE)
+
     def test_unavailable_and_invalid_metadata_fail_frames(self):
         with App() as app:
             for index in range(4):

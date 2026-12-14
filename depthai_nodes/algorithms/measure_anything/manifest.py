@@ -307,6 +307,20 @@ def _validate(root: Path, manifest: dict, *, check_bindings: bool = True) -> dic
         inputs["length_unit"] == "mm" and inputs["plane_orientation"] == "upward",
         "Scene conventions mismatch",
     )
+    _require(
+        inputs.get("validation_grids")
+        == {
+            "color": "2000x1500 NV12 decoded to RGB",
+            "left_right": "1280x800 GRAY8 unrectified",
+            "depth": "768x480 rectified when present (70 of 88), absent otherwise",
+        },
+        "Validation grids mismatch",
+    )
+    _require(
+        manifest["port_verification"].get("numerical_dependencies")
+        == {"numpy": "2.2.6", "scipy": "1.15.3", "opencv-python-headless": "4.12.0.88"},
+        "Numerical dependency pins mismatch",
+    )
     held_out = evidence["held_out_result"]
     request = held_out["test_request"]
     test_run = held_out["run"]

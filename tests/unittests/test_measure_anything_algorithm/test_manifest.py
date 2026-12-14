@@ -56,6 +56,15 @@ def test_manifest_validates_installed_bytes_and_evidence():
     assert len(inspect.signature(measure_anything.create_components).parameters) == 0
 
 
+def test_numerical_pins_match_extra():
+    manifest = measure_anything.validate_manifest()
+    pins = manifest["port_verification"]["numerical_dependencies"]
+    extra = ROOT / "requirements-measure-anything.txt"
+    assert set(extra.read_text().splitlines()) == {
+        f"{name}=={version}" for name, version in pins.items()
+    }
+
+
 def test_factory_receives_only_nested_frozen_configuration(monkeypatch):
     from depthai_nodes.algorithms.measure_anything import implementation
 

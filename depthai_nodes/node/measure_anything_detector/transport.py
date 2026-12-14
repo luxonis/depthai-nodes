@@ -5,7 +5,6 @@ No SDK objects or frame arrays in pipes.
 
 import json
 import os
-import select
 import struct
 import sys
 from dataclasses import asdict, replace
@@ -238,7 +237,7 @@ class Receiver:
     """Incremental bounded reader for multiprocessing's small send_bytes frames.
 
     poll()+recv_bytes() can block after just a partial header/body is written. Only the
-    supervisor reads this private POSIX pipe; read only after select and retain at most
+    supervisor reads this private POSIX pipe; read only after polling and retain at most
     one checked descriptor. Deadlines remain serviceable.
     """
 
@@ -253,7 +252,7 @@ class Receiver:
                 return True, receive(self.connection)
             return False, None
         fd = self.connection.fileno()
-        while select.select([fd], [], [], 0)[0]:
+        while self.connection.poll(0):
             target = 4 if self.length is None else 4 + self.length
             block = os.read(fd, target - len(self.buffer))
             if not block:
