@@ -70,6 +70,8 @@ pip install "depthai-nodes[headless,measure-anything]"
 
 The `measure-anything` extra pins headless OpenCV 4.12.0.88 to match the evaluated
 implementation. Use a separate environment for GUI or contrib OpenCV.
+Python 3.14 and newer retain headless OpenCV 4.10 for the base nodes. The
+Measure Anything dependencies require Python 3.10 through 3.13.
 
 See the [interactive algorithm guide](depthai_nodes/algorithms/measure_anything/implementation/visualization.html)
 for processing steps, accuracy and performance, and the
