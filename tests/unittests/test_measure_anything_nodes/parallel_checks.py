@@ -544,9 +544,12 @@ class StreamingTests(unittest.TestCase):
                     fit = mq.get(timedelta(seconds=10))
                     self.assertEqual(result.getSequenceNum(), sequence)
                     self.assertEqual(fit.getSequenceNum(), sequence)
-                self.assertEqual(detector._runtimeCounters["admitted"], 4)
-                self.assertEqual(detector._runtimeCounters["published"], 4)
                 p.stop()
+            # Consumers can receive the last result before send() returns.
+            # Read the final counters after the detector thread has stopped.
+            self.assertEqual(detector._runtimeCounters["admitted"], 4)
+            self.assertEqual(detector._runtimeCounters["published"], 4)
+            self.assertEqual(detector._runtimeCounters["cancelled"], 0)
 
     def test_stop_with_unconsumed_outputs(self):
         for _ in range(2):
