@@ -115,6 +115,7 @@ class MeasureAnythingDetector(dai.node.ThreadedHostNode):
         self._numWorkers = 1
         self._revision = 0
         self._execution = threading.Lock()
+        self._streamingError: str | None = None
         self._runtimeCounters = Counter()
 
     @property
@@ -126,6 +127,16 @@ class MeasureAnythingDetector(dai.node.ThreadedHostNode):
     def out(self) -> dai.Node.Output:
         """One eligible-object batch or failure per processed synchronized group."""
         return self._out
+
+    @property
+    def streamingError(self) -> str | None:
+        """The terminal detector error for the latest streaming run, if any.
+
+        Parallel startup runs on the SDK thread. Check this property after
+        ``pipeline.start()`` and while waiting for results. On failure, drain
+        any queued results you need before stopping the pipeline.
+        """
+        return self._streamingError
 
     def build(
         self,
@@ -332,9 +343,11 @@ class MeasureAnythingDetector(dai.node.ThreadedHostNode):
 
     def run(self) -> None:
         """Publish in admission order, polling completions independently of capture."""
-        if not self._execution.acquire(blocking=False):
-            raise RuntimeError("Concurrent direct and streaming detector use")
+        acquired = self._execution.acquire(blocking=False)
+        self._streamingError = None
         try:
+            if not acquired:
+                raise RuntimeError("Concurrent direct and streaming detector use")
             if self._numWorkers == 1:
                 while self.isRunning():
                     group = cast(
@@ -351,8 +364,16 @@ class MeasureAnythingDetector(dai.node.ThreadedHostNode):
                         )
             else:
                 self._run_parallel()
+        except dai.MessageQueue.QueueException:  # pyright: ignore[reportGeneralTypeIssues]
+            raise
+        except Exception as exc:
+            self._streamingError = str(exc) or type(exc).__name__
+            logging.getLogger(__name__).exception(
+                "MeasureAnythingDetector streaming failed: %s", self._streamingError
+            )
         finally:
-            self._execution.release()
+            if acquired:
+                self._execution.release()
 
     def _consume_config(self):
         config = self.inputConfig.tryGet()
@@ -360,12 +381,15 @@ class MeasureAnythingDetector(dai.node.ThreadedHostNode):
             self._update_config(config)
 
     def _run_parallel(self):
-        from .runtime import Supervisor
-
-        runtime = Supervisor(self._numWorkers, running=self.isRunning)
         pending, ticket = OrderedDict(), 0
         try:
+            from .runtime import Supervisor
+
+            runtime = Supervisor(self._numWorkers, running=self.isRunning)
             runtime.start()
+        except Exception as exc:
+            raise RuntimeError(f"Parallel detector startup failed: {exc}") from exc
+        try:
             while self.isRunning():
                 runtime.poll()
                 progress = False

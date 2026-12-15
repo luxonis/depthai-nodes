@@ -10,6 +10,7 @@ import time
 import unittest
 from dataclasses import asdict, replace
 from datetime import timedelta
+from functools import partial
 from unittest.mock import patch
 
 import depthai as dai
@@ -43,7 +44,7 @@ def wait_for(predicate, timeout=15):
         time.sleep(0.005)
 
 
-def controlled_worker(connection, name, identity):
+def controlled_worker(connection, name, identity, *, modes=None):
     """Only a test entrypoint: delayed, crashing and malformed numerical workers."""
     from multiprocessing.shared_memory import SharedMemory
 
@@ -66,7 +67,7 @@ def controlled_worker(connection, name, identity):
             if request is None:
                 break
             key = request["identity"]
-            mode = request["scene"]["frame"]
+            mode = (modes or {}).get(key[3], request["scene"]["frame"])
             if mode == "crash":
                 os._exit(7)
             if mode == "hang":
@@ -75,7 +76,10 @@ def controlled_worker(connection, name, identity):
             started = time.monotonic_ns()
             time.sleep(0.2 if key[3] % 2 == 0 else 0.7)
             rows = transport.pack_results(
-                memory.buf, [candidate()], scene.cloud.xyz_mm, start
+                memory.buf,
+                [] if mode == "empty" else [candidate()],
+                scene.cloud.xyz_mm,
+                start,
             )
             transport.send(
                 connection,
@@ -443,6 +447,76 @@ class RuntimeTests(unittest.TestCase):
 
 
 class StreamingTests(unittest.TestCase):
+    def test_shared_memory_startup_failure_survives_sdk_thread(self):
+        shared_memory = runtime.SharedMemory
+        allocated_names = []
+
+        def allocate(*args, **kwargs):
+            if allocated_names:
+                raise OSError(errno.ENOSPC, "injected shared memory exhaustion")
+            slot = shared_memory(*args, **kwargs)
+            allocated_names.append(slot.name)
+            return slot
+
+        with (
+            patch.object(runtime, "SharedMemory", side_effect=allocate),
+            patch.object(Supervisor, "_spawn") as spawn,
+            dai.Pipeline(False) as p,
+        ):
+            source = p.create(Source)
+            detector = p.create(MeasureAnythingDetector).build(
+                *source.outputs, PLANE, numWorkers=2
+            )
+            p.start()
+            wait_for(lambda: getattr(detector, "streamingError", None) is not None)
+            p.stop()
+            self.assertFalse(p.isRunning())
+            self.assertIn("startup", detector.streamingError)
+            self.assertIn(f"[Errno {errno.ENOSPC}]", detector.streamingError)
+            self.assertIn("injected shared memory exhaustion", detector.streamingError)
+            spawn.assert_not_called()
+
+        self.assertEqual(len(allocated_names), 1)
+        with self.assertRaises(FileNotFoundError):
+            shared_memory(name=allocated_names[0])
+
+    def test_fatal_worker_preserves_empty_and_failed_frames(self):
+        worker = partial(controlled_worker, modes={1: "empty", 2: "crash"})
+        with (
+            patch.object(
+                runtime,
+                "Supervisor",
+                partial(Supervisor, entrypoint=worker, recovery_limit=0),
+            ),
+            dai.Pipeline(False) as p,
+        ):
+            source = p.create(Source)
+            detector = p.create(MeasureAnythingDetector).build(
+                *source.outputs, PLANE, numWorkers=2
+            )
+            detected = detector.out.createOutputQueue(maxSize=2, blocking=True)
+            p.start()
+            for port, message in zip(source.outputs, messages(17)):
+                port.send(message)
+            empty = detected.get(timedelta(seconds=15))
+            self.assertIsNotNone(empty)
+            for port, message in zip(source.outputs, messages(29)):
+                port.send(message)
+            wait_for(lambda: getattr(detector, "streamingError", None) is not None)
+            self.assertIn("recovery exhausted", detector.streamingError)
+            self.assertTrue(p.isRunning())
+            failed = detected.get(timedelta(seconds=5))
+            self.assertIsNotNone(failed)
+            self.assertEqual(empty.getSequenceNum(), 17)
+            self.assertEqual(empty.outcome.value, "success")
+            self.assertEqual(empty.items, ())
+            self.assertEqual(failed.getSequenceNum(), 29)
+            self.assertEqual(failed.outcome.value, "failed")
+            self.assertEqual(failed.failure_code, "detection_failed")
+            p.stop()
+            self.assertFalse(p.isRunning())
+        self.assertFalse(multiprocessing.active_children())
+
     def test_default_counts_direct_reentrancy_and_paused_final_input(self):
         for count in (1, 2, 3, 4):
             with dai.Pipeline(False) as p:
@@ -623,11 +697,6 @@ class StreamingTests(unittest.TestCase):
         )
 
     def test_reversed_worker_completions_publish_in_order_with_full_queues(self):
-        from functools import partial
-        from unittest.mock import patch
-
-        from depthai_nodes.node.measure_anything_detector import runtime
-
         with patch.object(
             runtime, "Supervisor", partial(Supervisor, entrypoint=controlled_worker)
         ):

@@ -47,7 +47,7 @@
       "depthai_nodes/message/measure_anything.py": "293bab0b45df214692f3c4dcc257c9e067b11a24031ef72e96dfdc12448a33c2",
       "depthai_nodes/message/support_plane.py": "0eaeec70dda37d48b3160d1f1a14cffce766f23182289d1b569ffb444f1f44e3",
       "depthai_nodes/node/measure_anything_detector/__init__.py": "4b47171911e6ffae1c0d8ff80128b603f54beadbc65cb3c893ba697db23d530a",
-      "depthai_nodes/node/measure_anything_detector/measure_anything_detector.py": "27513557f34a7a52801e5190e029144317d6f1caa51a8eea965f387994dec9bb",
+      "depthai_nodes/node/measure_anything_detector/measure_anything_detector.py": "d9ef2852fc20a3c7c6409da1b5b71300028fbc13d834abd1be2d1d497a42ac49",
       "depthai_nodes/node/measure_anything_detector/runtime.py": "0e738bccf9f052321ace2dedcc6fd15be17b2242891f568bc3d7506df2fe9072",
       "depthai_nodes/node/measure_anything_detector/scene.py": "427cb8e918589025ec0330b1b59554dbc4fb4f2049e1d2d4c6bb6d37e36e7443",
       "depthai_nodes/node/measure_anything_detector/transport.py": "2e83c2637551bab4286105f15646e8f7eea862e8d3206526edc67873aed63ed9",

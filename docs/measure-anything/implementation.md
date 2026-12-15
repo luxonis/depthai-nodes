@@ -22,8 +22,17 @@ in `/dev/shm` beyond these slots. The parent reserves all Linux slots with
 `posix_fallocate` before starting workers. Unsupported allocation or insufficient
 space fails startup. Spawned workers verify the OpenCV and NumPy/SciPy BLAS
 thread limits. Accelerate requires macOS 15 or later for this check.
-Use the inline default where the installed backend cannot be verified. The parent keeps the SDK messages, the selected
-plane and source timestamps. Workers receive numerical data and calibration.
+Use `numWorkers=1` if you want inline execution.
+
+Worker startup runs on the SDK thread and can finish after `pipeline.start()`
+returns. On a terminal startup or streaming error, the detector releases the worker
+resources, logs the underlying error, and exposes it through `detector.streamingError`.
+Use a timed output read and check `streamingError` if you are waiting for results.
+The pipeline stays open so you can read any published batches before calling
+`pipeline.stop()`.
+
+The parent keeps the SDK messages, the selected plane and source timestamps.
+Workers receive numerical data and calibration.
 The detector publishes each result in input order and copies selected points before
 reusing that slot. A slow earlier frame can delay later results. The dimensioner
 fits objects in the parent. Failed frames remain distinct from empty results.
