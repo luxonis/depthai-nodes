@@ -1,4 +1,4 @@
-"""Per-stream spawned detector supervisor, with bounded ownership and recovery."""
+"""Start and stop the detector's worker processes and assign shared memory slots."""
 
 import ctypes
 import hashlib
@@ -37,7 +37,7 @@ def manifest_digest():
 
 
 def verified_limits(limits):
-    """Require a measured limit for each numerical backend before accepting READY."""
+    """Check each numerical backend's measured thread limit before accepting READY."""
     return (
         isinstance(limits, dict)
         and limits.get("opencv") == 1
@@ -53,7 +53,7 @@ def verified_limits(limits):
 
 
 def isolate_threads():
-    """Limit the pinned wheels on the spawned thread that runs detection."""
+    """Set numerical thread limits on the worker thread that runs detection."""
     import cv2
     import numpy
     import scipy.linalg
@@ -137,7 +137,7 @@ def isolate_threads():
 
 
 def serve(connection, name, identity):
-    """Importable spawn entry point; only numerical detection runs here."""
+    """Run numerical detection in a spawned worker process."""
     memory = None
     try:
         manifest = manifest_digest()
@@ -233,7 +233,10 @@ class Slot:
 
 
 class Supervisor:
-    """One fixed slot per worker; a completed job holds its slot until publication."""
+    """Give each worker one slot.
+
+    Keep completed results there until publication.
+    """
 
     def __init__(
         self,
@@ -271,8 +274,8 @@ class Supervisor:
                 slot = Slot(SharedMemory(create=True, size=transport.CAPACITY))
                 self.slots.append(slot)
                 if sys.platform == "linux":
-                    # ftruncate leaves sparse tmpfs pages. A concurrent allocation
-                    # after statvfs could otherwise cause SIGBUS on first write.
+                    # ftruncate leaves tmpfs pages unallocated. Another writer
+                    # can consume the space after statvfs and cause SIGBUS.
                     fd = getattr(slot.memory, "_fd", -1)
                     allocate = getattr(os, "posix_fallocate", None)
                     if fd < 0 or allocate is None:
@@ -371,7 +374,7 @@ class Supervisor:
         slot = self.slots[index]
         logger.warning("Detector worker %d/%d: %s", index, slot.incarnation, error)
         self.counters[error.split(":")[0]] += 1
-        # No reader may access a failed writer's memory until the writer is dead.
+        # Wait for the failed worker to exit before reading its shared memory.
         self._stop(slot)
         self._terminal(slot, error)
         if starting or slot.recoveries >= self.recovery_limit:

@@ -1,4 +1,4 @@
-"""Real spawn, transport, lifecycle and streaming regressions, without SDK mocks."""
+"""Check worker processes, shared memory and streaming with the installed SDK."""
 
 import errno
 import hashlib
@@ -45,7 +45,7 @@ def wait_for(predicate, timeout=15):
 
 
 def controlled_worker(connection, name, identity, *, modes=None):
-    """Only a test entrypoint: delayed, crashing and malformed numerical workers."""
+    """Simulate workers that run slowly, crash or return malformed output."""
     from multiprocessing.shared_memory import SharedMemory
 
     memory = SharedMemory(name=name)
@@ -539,7 +539,7 @@ class StreamingTests(unittest.TestCase):
                 measured = dimensioner.out.createOutputQueue(maxSize=4, blocking=True)
                 detector.process(*messages(99))
                 self.assertEqual(detected.get().getSequenceNum(), 99)
-                # Direct calls do not spawn even when configured for streaming workers.
+                # Direct calls run inline even with spawned workers configured.
                 self.assertFalse(multiprocessing.active_children())
                 p.start()
                 wait_for(lambda detector=detector: detector._execution.locked())
@@ -719,8 +719,8 @@ class StreamingTests(unittest.TestCase):
                     self.assertEqual(result.getSequenceNum(), sequence)
                     self.assertEqual(fit.getSequenceNum(), sequence)
                 p.stop()
-            # Consumers can receive the last result before send() returns.
-            # Read the final counters after the detector thread has stopped.
+            # Read the final counters after the detector thread stops. The
+            # consumer can get the last result before send() returns.
             self.assertEqual(detector._runtimeCounters["admitted"], 4)
             self.assertEqual(detector._runtimeCounters["published"], 4)
             self.assertEqual(detector._runtimeCounters["cancelled"], 0)

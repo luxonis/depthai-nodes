@@ -509,8 +509,8 @@ class Visibility:
                     and continuation is not None
                     and np.any(continuation)
                 ):
-                    # Explicit material at the nearby frame is not merely a
-                    # missing boundary probe and cannot spend the weak budget.
+                    # Material reaching the frame edge fails the check even
+                    # when the weak-edge allowance has room.
                     return False
             if support < self.min_edge_support_fraction:
                 if not self.max_weak_edge_perimeter_fraction:

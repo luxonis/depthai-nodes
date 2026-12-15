@@ -76,7 +76,7 @@ class CameraView:
 
 @dataclass(frozen=True)
 class CameraDomain:
-    """Calibrated retained depth rectangle, without samples or a validity mask."""
+    """Calibration and dimensions of the retained depth rectangle."""
 
     role: Literal["depth"]
     width: int

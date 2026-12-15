@@ -1,4 +1,4 @@
-"""Run real spawn/SDK tests separately from parser test monkeypatches."""
+"""Run worker and SDK checks in a subprocess to isolate them from parser tests."""
 
 import os
 import subprocess

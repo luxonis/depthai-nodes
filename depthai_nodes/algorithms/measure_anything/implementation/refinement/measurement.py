@@ -420,9 +420,9 @@ def measure(
                     original = replace(original, height_mm=candidate_height)
     if footprint_point_quantile is None:
         return original
-    # Do not impose a second, denser sampling requirement on a real appendage.
-    # Every observation admitted by the original voxel support can veto a
-    # quantile trim beyond the configured noise band, even in a tiny minority.
+    # Any point accepted by the original voxel support test can block a
+    # quantile trim beyond the configured noise band. This protects thin
+    # features with few points.
     protected = np.ones(len(xyz), dtype=bool)
     result = _point_rectangle(
         xy,

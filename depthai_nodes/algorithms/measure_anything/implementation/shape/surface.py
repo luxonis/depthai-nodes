@@ -128,8 +128,7 @@ def observed_surface_witness(
         observed = statistics["highest_points"][index]
         projected = observed - ((observed - mean) @ direction) * direction
         height = float((projected + statistics["origin"]) @ normal + offset)
-        # A local statistical projection cannot authorize height outside its
-        # observed neighborhood, even for an oblique fitted object surface.
+        # Clamp the fitted height to the range of nearby observations.
         height = float(
             np.clip(
                 height, statistics["lows"][rows].min(), statistics["highs"][rows].max()

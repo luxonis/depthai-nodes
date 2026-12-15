@@ -82,8 +82,8 @@ class EligibilityRescue:
             self.visibility.prepare(
                 scene, [c.segment for c in candidates], pool=SerialMap()
             )
-            # D's cache is valid only for disjoint original proposals. Refuse
-            # a rescue if preparation could not establish exact membership.
+            # D's cache requires disjoint original proposals. Skip the retry
+            # unless cache preparation found the exact proposal rows.
             if (
                 self.visibility._cache.get("scene") is not scene
                 or "labels" not in self.visibility._cache

@@ -297,10 +297,9 @@ def _create_detection_components(configuration: dict) -> Components:
                         trees.extend(
                             cKDTree(scene.cloud.xyz_mm[rows]) for rows in newly_accepted
                         )
-            # Resolve expansion only after ordinary composition from ALL views.
-            # A later retained observation must veto an overlapping expansion
-            # just as an earlier one does. Normal duplicate suppression above
-            # remains independent of optional replacements.
+            # Check expansions after retaining observations from every view.
+            # Any retained observation can block an overlapping expansion.
+            # Duplicate suppression runs before these optional replacements.
             for candidate, observation in expansion_options:
                 replacement = expansion_parent(
                     scene, observation, retained, **cast(dict, expansion)

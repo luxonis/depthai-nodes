@@ -1,6 +1,6 @@
-"""Private bounded numerical transport.
+"""Send detector inputs and results through fixed-size shared memory slots.
 
-No SDK objects or frame arrays in pipes.
+Pipes carry control messages and descriptors. Numerical arrays stay in shared memory.
 """
 
 import json
@@ -94,7 +94,7 @@ def pack_scene(memory, scene):
     if len(arrays) != 4:
         raise ValueError("expected three camera views")
     offset, descriptions = 0, []
-    # Preflight the complete layout before any write.
+    # Check that the entire scene fits before writing to the slot.
     for index, array in enumerate(arrays):
         dtype, ndim = (
             (np.float32, 2) if index == 0 else (np.uint8, 3 if index == 1 else 2)
@@ -211,7 +211,7 @@ def pack_results(memory, candidates, xyz, image_start):
         offset = aligned(offset + indices.nbytes)
     if offset > len(memory):
         raise ValueError("result capacity exceeded")
-    # Descriptor capacity is also checked before overwriting images.
+    # Check the descriptor size before reusing the image space.
     if len(json.dumps(rows)) > MAX_MESSAGE // 2:
         raise ValueError("result descriptor capacity exceeded")
     for candidate, (_, desc) in zip(candidates, rows):
@@ -234,11 +234,11 @@ def unpack_results(memory, rows, xyz, image_start):
 
 
 class Receiver:
-    """Incremental bounded reader for multiprocessing's small send_bytes frames.
+    """Read small ``send_bytes`` messages a piece at a time.
 
-    poll()+recv_bytes() can block after just a partial header/body is written. Only the
-    supervisor reads this private POSIX pipe; read only after polling and retain at most
-    one checked descriptor. Deadlines remain serviceable.
+    ``recv_bytes()`` can block after ``poll()`` if the worker has written only part
+    of the message. The supervisor reads the POSIX pipe only when it is readable
+    and buffers at most one checked descriptor so it can still check deadlines.
     """
 
     def __init__(self, connection):

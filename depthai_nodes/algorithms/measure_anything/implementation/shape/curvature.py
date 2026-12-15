@@ -143,8 +143,8 @@ def fit_cap(centers, heights, index, radius, tree, p):
         or np.count_nonzero(inliers) < p.minimum_fit_cells
     ):
         return None, "incoherent_surface"
-    # Only the final model-consistent cells may authorize 2D support. The
-    # oriented short side also rejects diagonal strips with large X/Y spans.
+    # Check 2D support using only the final fit inliers. The oriented
+    # rectangle's short side rejects diagonal strips with large X and Y spans.
     inlier_xy = xy[inliers]
     if min(cv2.minAreaRect(inlier_xy.astype(np.float32))[1]) < p.minimum_span_fraction:
         return None, "narrow_inlier_support"

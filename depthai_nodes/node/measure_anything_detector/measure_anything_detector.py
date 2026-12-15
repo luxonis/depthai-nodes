@@ -1,4 +1,4 @@
-"""One bundled detection and visibility call per calibrated source scene."""
+"""Find and validate candidates in each calibrated scene."""
 
 import logging
 import threading
@@ -130,11 +130,11 @@ class MeasureAnythingDetector(dai.node.ThreadedHostNode):
 
     @property
     def streamingError(self) -> str | None:
-        """The terminal detector error for the latest streaming run, if any.
+        """Return the error that stopped the latest streaming run, if one occurred.
 
-        Parallel startup runs on the SDK thread. Check this property after
-        ``pipeline.start()`` and while waiting for results. On failure, drain
-        any queued results you need before stopping the pipeline.
+        The SDK thread starts the workers. Check this property after
+        ``pipeline.start()`` and while waiting for results. If the detector
+        fails, read any queued results you need before stopping the pipeline.
         """
         return self._streamingError
 
@@ -161,8 +161,8 @@ class MeasureAnythingDetector(dai.node.ThreadedHostNode):
                 and capture interval.
             right: Unrectified 1280x800 calibrated mono images of the same scene
                 and capture interval.
-            numWorkers: Total streaming concurrency, 1 (inline default) through 4.
-                Direct process calls always run inline.
+            numWorkers: Use 1 for inline streaming, the default. Use 2, 3 or 4
+                to spawn that many workers. Direct ``process()`` calls run inline.
             supportPlane: Optional initial plane in the point cloud's reference frame.
                 The reference camera must be above the surface. Either normal
                 sign is accepted. If omitted, incoming groups are consumed without
@@ -342,7 +342,10 @@ class MeasureAnythingDetector(dai.node.ThreadedHostNode):
         )
 
     def run(self) -> None:
-        """Publish in admission order, polling completions independently of capture."""
+        """Publish results in input order.
+
+        In parallel mode, poll between input reads.
+        """
         acquired = self._execution.acquire(blocking=False)
         self._streamingError = None
         try:

@@ -401,7 +401,7 @@ class Verifier:
         )
 
     def _cohesive(self, seeds, raw):
-        """Decide whether to buy a stronger image check, never eligibility."""
+        """Check whether seed cohesion is high enough to retry weak contrast."""
         fraction = self.policy.weak_contrast_retry.minimum_cohesion
         if not fraction:
             return True

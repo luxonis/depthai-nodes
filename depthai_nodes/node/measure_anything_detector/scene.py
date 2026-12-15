@@ -1,4 +1,4 @@
-"""DepthAI message conversion into the bundled MeasureAnything computation types."""
+"""Convert DepthAI messages to the MeasureAnything algorithm's scene types."""
 
 from __future__ import annotations
 
@@ -160,8 +160,8 @@ def prepare_scene(
     reference_only = (width, height) == (0, 0)
     reference, pose = _pose_to_reference(depth, reference_only=reference_only)
     if reference_only:
-        # The SDK marks a gridless transformation invalid even with valid
-        # extrinsics. Accept only the default projection fields in this case.
+        # Without a depth grid, the SDK marks the transform invalid even
+        # with valid extrinsics. Accept it only with default projection fields.
         if (
             depth.getSourceSize() != (0, 0)
             or depth.getSrcCrops()
