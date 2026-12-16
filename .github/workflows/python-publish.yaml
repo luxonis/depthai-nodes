@@ -31,3 +31,10 @@ jobs:
       with:
         user: __token__
         password: ${{ secrets.PYPI_API_TOKEN }}
+
+    - name: Request BOM update
+      if: github.event_name == 'release'
+      env:
+        GH_TOKEN: ${{ secrets.BOM_WRITE_TOKEN }}
+        RELEASE_TAG: ${{ github.event.release.tag_name }}
+      run: gh workflow run update_depthai_nodes.yml --repo luxonis/luxonis-bom --ref main -f release_tag="$RELEASE_TAG"
