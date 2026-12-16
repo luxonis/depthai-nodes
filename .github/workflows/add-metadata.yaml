@@ -1,7 +1,10 @@
 name: Metadata
 
 on:
-  pull_request:
+  # This privileged workflow only calls pinned metadata actions. Never check out
+  # or execute PR code here; tests belong in the pull_request workflows.
+  pull_request_target:
+    types: [opened, synchronize, reopened]
 
 permissions:
   contents: read

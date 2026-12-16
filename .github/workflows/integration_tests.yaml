@@ -17,6 +17,9 @@ on:
       - .github/workflows/stability_tests.yaml
       - .github/workflows/integration_tests.yaml
 
+permissions:
+  contents: read
+
 jobs:
   Integration-tests:
     env:
@@ -33,7 +36,7 @@ jobs:
     - name: Checkout
       uses: actions/checkout@v4
       with:
-        ref: ${{ github.head_ref }}
+        persist-credentials: false
 
     - name: Set up Python
       uses: actions/setup-python@v5
@@ -48,15 +51,24 @@ jobs:
       if: matrix.python-version != '3.14'
       run: pip install -e ".[headless,measure-anything]"
 
-    - name: Run integration tests
+    # Fork and Dependabot PRs cannot access the private B2 fixture credentials.
+    # Keep running host tests and explicitly report the missing parser coverage.
+    - name: Run host tests without private fixtures
+      if: github.event.pull_request.head.repo.full_name != github.repository || github.actor == 'dependabot[bot]'
       env:
         PYTEST_ADDOPTS: ${{ matrix.python-version == '3.14' && format('--ignore={0}/tests/measure_anything_reference --ignore={0}/tests/unittests/test_measure_anything_algorithm --ignore={0}/tests/unittests/test_measure_anything_nodes', github.workspace) || '' }}
       run: |
-        cd tests/stability_tests
-        export B2_APPLICATION_KEY=${{ secrets.B2_APPLICATION_KEY }}
-        export B2_APPLICATION_KEY_ID=${{ secrets.B2_APPLICATION_KEY_ID }}
-        if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
-          python main.py ${{ github.event.inputs.additional-parameter }} --duration ${{ github.event.inputs.duration }}
-        else
-          python main.py -all --download --duration 2
-        fi
+        echo 'Parser integration tests skipped: fork and Dependabot PRs do not receive private B2 fixture credentials. Host tests still run.' >> "$GITHUB_STEP_SUMMARY"
+        python -m pytest tests --duration 2 -v --tb=short -r a -m "not e2e" -k "not test_creators and not test_messages" --ignore=tests/stability_tests/run_parser_test.py
+
+    - name: Run parser and host integration tests
+      if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+      working-directory: tests/stability_tests
+      env:
+        B2_APPLICATION_KEY: ${{ secrets.B2_APPLICATION_KEY }}
+        B2_APPLICATION_KEY_ID: ${{ secrets.B2_APPLICATION_KEY_ID }}
+        PYTEST_ADDOPTS: ${{ matrix.python-version == '3.14' && format('--ignore={0}/tests/measure_anything_reference --ignore={0}/tests/unittests/test_measure_anything_algorithm --ignore={0}/tests/unittests/test_measure_anything_nodes', github.workspace) || '' }}
+      run: |
+        : "${B2_APPLICATION_KEY_ID:?B2_APPLICATION_KEY_ID is required for internal PR integration tests}"
+        : "${B2_APPLICATION_KEY:?B2_APPLICATION_KEY is required for internal PR integration tests}"
+        python main.py -all --download --duration 2
