@@ -64,8 +64,9 @@ def rotated_bbox_to_corners(
     if not -360 <= rotation <= 360:
         raise ValueError("Rotation must be between -360 and 360.")
 
-    b = np.cos(rotation) * 0.5
-    a = np.sin(rotation) * 0.5
+    rotation_rad = np.radians(rotation)
+    b = np.cos(rotation_rad) * 0.5
+    a = np.sin(rotation_rad) * 0.5
     p0x = cx - a * h - b * w
     p0y = cy + b * h - a * w
     p1x = cx + a * h - b * w
