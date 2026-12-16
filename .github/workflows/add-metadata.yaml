@@ -1,7 +1,6 @@
 name: Metadata
 
 on:
-  # Never check out or run PR code in this privileged workflow.
   pull_request_target:
     types: [opened, synchronize, reopened]
 
