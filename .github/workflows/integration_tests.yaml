@@ -51,8 +51,6 @@ jobs:
       if: matrix.python-version != '3.14'
       run: pip install -e ".[headless,measure-anything]"
 
-    # Fork and Dependabot PRs cannot access the private B2 fixture credentials.
-    # Keep running host tests and explicitly report the missing parser coverage.
     - name: Run host tests without private fixtures
       if: github.event.pull_request.head.repo.full_name != github.repository || github.actor == 'dependabot[bot]'
       env:
