@@ -6,7 +6,7 @@ import cv2
 import numpy as np
 from numpy.typing import NDArray
 
-from .scene import project_points
+from ..callbacks import project_points
 
 
 def voxel_centroids(xyz, size, rows=None):
@@ -56,9 +56,7 @@ def voxel_centroids(xyz, size, rows=None):
     return centers, membership
 
 
-def supported_footprint(
-    xyz, membership, keep, axes, normal, offset
-) -> tuple[NDArray[np.float64], NDArray[np.float64], NDArray[np.float64]]:
+def supported_footprint(xyz, membership, keep, axes, normal, offset):
     supported = xyz[keep[membership]].astype(np.float64)
     if not len(supported):
         return np.empty((0, 2)), np.empty(0), np.zeros(2)
@@ -141,7 +139,7 @@ def height_mask(scene, low):
 
 
 def centered_hull_candidates(xy, origin):
-    centered = cast(NDArray[np.float32], np.float32(xy - origin))
+    centered = cast(np.ndarray, np.float32(xy - origin))
     if len(centered) < 16:
         return centered
     x = np.ascontiguousarray(centered[:, 0], dtype=np.float64)
@@ -295,3 +293,25 @@ def accumulate_grids(projected, labels, label_count, foreground, shape, included
     mask = foreground[rows].astype(bool)
     np.minimum.at(fg.ravel(), keys[mask], depths[mask])
     return depth, fg
+
+
+def height_quantiles(xy, heights, cell, min_height, quantile):
+    """Observed per-cell height quantiles, with no extrapolation or offsets."""
+    if not np.isfinite(quantile) or not 0 <= quantile <= 1:
+        raise ValueError("height_point_quantile must be in [0, 1]")
+    above = heights >= min_height
+    if not above.any():
+        return np.empty(0)
+    values = heights[above]
+    _, membership, counts = np.unique(
+        np.floor(xy[above] / cell), axis=0, return_inverse=True, return_counts=True
+    )
+    order = np.lexsort((values, membership))
+    ordered = values[order]
+    starts = np.r_[0, np.cumsum(counts)[:-1]]
+    position = quantile * (counts - 1)
+    lower = np.floor(position).astype(np.intp)
+    upper = np.ceil(position).astype(np.intp)
+    return ordered[starts + lower] * (1 - (position - lower)) + ordered[
+        starts + upper
+    ] * (position - lower)

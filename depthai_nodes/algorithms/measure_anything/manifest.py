@@ -10,15 +10,15 @@ import re
 from pathlib import Path, PurePosixPath
 
 _DIGEST = re.compile(r"[0-9a-f]{64}\Z")
-_SOURCE_COMMIT = "d5e35e17d75f91368889dc53d950792eed4096e6"
-_EVIDENCE_COMMIT = "d5964eee714737750787066fc24bc29744536d45"
+_SOURCE_COMMIT = "1fc378ca9102dff95b077005e1c59d242b54795d"
+_EVIDENCE_COMMIT = "a0b8e8d61179a139da1ce7ec0040e8d43421cdcf"
 _REFERENCE_VISUALIZATION_SHA256 = (
-    "c195176e3d77e4df433ea824bb219c7a91ef17412792635baf106ef6c6a2ae32"
+    "1acb0deb17fe39015e014906709769033e7306cc923fb362807223dddddf8166"
 )
 _REFERENCE_EVIDENCE_SHA256 = (
-    "e23bcd5d41638487409b52dcce3ace3bb024c954c4cae6a65307f235fbc0a9d8"
+    "d9f766ee08f56261079db10df0e1936d25e9d56dc6f870d0ea4cc9023baf058b"
 )
-_EVIDENCE_SHA256 = "e340730a3045a515cc8efb6bdc70b6cfa8540c6e1d07e1ea8b59f13cce6207fe"
+_EVIDENCE_SHA256 = "f6e80a9aeec2752f7a8749cbb9949c676779dc22e158edc7666faa6fdd6a6c3e"
 _BINARY_DISTRIBUTION = (
     "No custom native kernels, sources, build flags, or binaries; "
     "computation uses NumPy, SciPy, and OpenCV."
@@ -56,8 +56,8 @@ def _covered_files(root: Path) -> set[str]:
             if (
                 path.is_file()
                 and "__pycache__" not in path.parts
-                and path.suffix not in {".pyc", ".so", ".dylib", ".dll", ".pyd"}
-                and path.name != "manifest.json"
+                and path.suffix != ".pyc"
+                and path != directories[0] / "manifest.json"
             ):
                 paths.add(path.relative_to(root).as_posix())
     paths.add("depthai_nodes/algorithms/__init__.py")
@@ -76,7 +76,7 @@ def _validate(root: Path, manifest: dict, *, check_bindings: bool = True) -> dic
     )
 
     _require(
-        manifest["schema_version"] == "measure-anything-algorithm-manifest/3",
+        manifest["schema_version"] == "measure-anything-algorithm-manifest/4",
         "Unknown manifest schema",
     )
     implementation = manifest["implementation"]
@@ -212,24 +212,24 @@ def _validate(root: Path, manifest: dict, *, check_bindings: bool = True) -> dic
     original_files = evidence["provenance"]["source_files_sha256"]
     for digest in original_files.values():
         _digest(digest)
-    prefix = f"algorithms/{_ALGORITHM_NAME}/"
+    modules = {
+        _ALGORITHM_NAME: "hybrid",
+        "diverse_ad_hybrid_03": "shape",
+        "diverse_baseline_refinement_02": "refinement",
+        "diverse_open_02": "segmentation",
+    }
     expected_ports = {}
     for name in original_files:
-        if name.startswith(prefix):
-            original_name = name.removeprefix(prefix)
-            expected_ports[original_name] = (
-                "factory.py" if original_name == "__init__.py" else original_name
-            )
+        if name.startswith("algorithms/") and name.endswith(".py"):
+            _, module, filename = name.split("/")
+            expected_ports[name] = f"{modules[module]}/{filename}"
     _require(
-        source["source_to_port"] == expected_ports,
+        source["source_to_port"] == expected_ports
+        and all(
+            package_path + "/" + target in files for target in expected_ports.values()
+        ),
         "Source-to-port mapping mismatch",
     )
-    for original_name, port_name in source["source_to_port"].items():
-        _require(
-            f"algorithms/{_ALGORITHM_NAME}/{original_name}" in original_files
-            and package_path + "/" + port_name in files,
-            "Source-to-port mapping mismatch",
-        )
     review = evidence["review"]
     _require(
         review["source_commit"] == source["commit"]
@@ -249,7 +249,7 @@ def _validate(root: Path, manifest: dict, *, check_bindings: bool = True) -> dic
     )
     _require(
         visualization["source_publisher"] == source["publisher"]
-        and bool(re.fullmatch(r"[0-9a-f]{40}", visualization["source_commit"]))
+        and visualization["source_commit"] == _EVIDENCE_COMMIT
         and visualization["source_path"]
         == f"algorithms/{_ALGORITHM_NAME}/visualization.html",
         "Visualization source mismatch",
@@ -257,7 +257,7 @@ def _validate(root: Path, manifest: dict, *, check_bindings: bool = True) -> dic
     _digest(visualization["source_sha256"])
     html = (root / visualization["path"]).read_text(encoding="utf-8")
     match = re.search(
-        r'<script id="evidence-data" type="application/json">(.*?)</script>',
+        r'<script id="evidence" type="application/json">(.*?)</script>',
         html,
         re.DOTALL,
     )
@@ -265,31 +265,35 @@ def _validate(root: Path, manifest: dict, *, check_bindings: bool = True) -> dic
         raise ValueError("Missing visualization evidence")
     displayed = json.loads(match[1])
     _require(
-        displayed["public_export"]["schema_version"] == "public-evidence-export/1"
-        and displayed["public_export"]["reference_evidence_sha256"]
-        == _REFERENCE_EVIDENCE_SHA256
-        and displayed["public_export"]["reference_visualization_sha256"]
-        == visualization["reference_sha256"]
+        displayed["record_sha256"] == _REFERENCE_EVIDENCE_SHA256
+        and displayed["review_sha256"] == review["sha256"]
+        and visualization["reference_sha256"]
+        == visualization["source_sha256"]
         == _REFERENCE_VISUALIZATION_SHA256,
         "Public visualization export provenance mismatch",
     )
     _require(
         displayed["candidate"] == original
-        and displayed["configuration"] == configuration
+        and displayed["parameters"] == configuration
         and displayed["source_commit"] == source["commit"]
-        and displayed["candidate"]["build_sha256"] == candidate["build_sha256"],
+        and displayed["settings_sha256"] == evidence["settings_sha256"]
+        and displayed["release_id"] == evidence["validation"]["run"]["release_id"],
         "Visualization candidate or configuration mismatch",
     )
     for key, target in (("validation", "validation"), ("test", "held_out_result")):
+        split = displayed["splits"][key]
+        evaluation = evidence[target]["evaluation"]
         _require(
-            (
-                displayed[key]["evaluation"]["metrics"]
-                if key == "validation"
-                else displayed[key]["metrics"]
-            )
-            == evidence[target]["evaluation"]["metrics"],
+            split.get("metrics") == evaluation["metrics"]
+            and split["suppressed_metrics"] == evaluation["suppressed_metrics"]
+            and split["feedback"] == evaluation["feedback"]
+            and split["receipt_sha256"] == evidence[target]["receipt_sha256"],
             "Visualization metrics mismatch",
         )
+    _require(
+        visualization["sha256"] == _REFERENCE_VISUALIZATION_SHA256,
+        "Visualization bytes differ from the frozen source",
+    )
     inputs = manifest["inputs"]
     _require(
         set(inputs["modalities"]) == set(settings["execution"]["modalities"]),
@@ -303,18 +307,34 @@ def _validate(root: Path, manifest: dict, *, check_bindings: bool = True) -> dic
         inputs["length_unit"] == "mm" and inputs["plane_orientation"] == "upward",
         "Scene conventions mismatch",
     )
+    _require(
+        inputs.get("validation_grids")
+        == {
+            "color": "2000x1500 NV12 decoded to RGB",
+            "left_right": "1280x800 GRAY8 unrectified",
+            "depth": "768x480 rectified when present (70 of 88), absent otherwise",
+        },
+        "Validation grids mismatch",
+    )
+    _require(
+        manifest["port_verification"].get("numerical_dependencies")
+        == {"numpy": "2.2.6", "scipy": "1.15.3", "opencv-python-headless": "4.12.0.88"},
+        "Numerical dependency pins mismatch",
+    )
     held_out = evidence["held_out_result"]
     request = held_out["test_request"]
     test_run = held_out["run"]
     _require(
-        request["schema_version"] == "measurement-test-request/1"
+        request["schema_version"] == "boxlab-test-request/1"
         and request["status"] == "approved"
+        and displayed["test_request"]
+        == {"id": request["id"], "status": request["status"]}
         and bool(request["id"])
         and request["id"] == test_run["test_request_id"]
         and isinstance(request["run_ids"], list)
         and test_run["id"] in request["run_ids"]
-        and bool(request["authorization_id"])
-        and request["authorization_id"] == test_run["authorization_id"]
+        and bool(_DIGEST.fullmatch(request["authorization_sha256"]))
+        and request["authorization_sha256"] == test_run["authorization_sha256"]
         and request["release_id"]
         == test_run["release_id"]
         == evidence["validation"]["run"]["release_id"]
@@ -327,6 +347,8 @@ def _validate(root: Path, manifest: dict, *, check_bindings: bool = True) -> dic
         run, evaluation = evidence[key]["run"], evidence[key]["evaluation"]
         _require(
             run["candidate"] == original
+            and run["id"] == displayed["splits"][run["split"]]["run_id"]
+            and evaluation["id"] == displayed["splits"][run["split"]]["evaluation_id"]
             and run["split"] == ("validation" if key == "validation" else "test")
             and evaluation["id"] == run["evaluation_id"]
             and evaluation["run_id"] == run["id"]
