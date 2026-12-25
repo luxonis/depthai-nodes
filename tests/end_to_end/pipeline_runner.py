@@ -117,6 +117,11 @@ def run_pipeline(
             pytest.fail(
                 f"Couldn't load NN archive {nn_archive_path} for model {model}."
             )
+        if exc.returncode == 10:
+            pytest.fail(
+                f"A node failed on the {ip_platform} device for model {model}; "
+                "see the device error above."
+            )
         raise RuntimeError("Pipeline crashed.") from exc
     except subprocess.TimeoutExpired:
         pytest.fail(
