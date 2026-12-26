@@ -143,8 +143,7 @@ with dai.Pipeline(device) as pipeline:
 
     logger.debug("(6) Parser output queues created.")
 
-    # A node that throws on the device logs an error and sends no output.
-    # Stop on the first such error instead of waiting for the runner's timeout.
+    # A failed device node can leave the parser queue empty until the runner times out.
     device_errors = []
     device_error_seen = threading.Event()
 
@@ -163,16 +162,16 @@ with dai.Pipeline(device) as pipeline:
 
     while pipeline.isRunning():
         logger.debug("(8) Pipeline is running.")
-        for head_id in parser_output_queues:
+        for head_id, queue in parser_output_queues.items():
             parser_output = None
             while parser_output is None and not device_error_seen.is_set():
-                parser_output = parser_output_queues[head_id].get(timedelta(seconds=1))
+                parser_output = queue.get(timedelta(seconds=1))
             if device_error_seen.is_set():
-                logger.error("Device node failed: %s", device_errors[0])
-                pipeline.stop()
-                device.close()
-                exit(10)
+                break
             logger.debug(f"Parser output {head_id} - {type(parser_output)}")
         pipeline.stop()
 
 device.close()
+if device_error_seen.is_set():
+    logger.error("Device node failed: %s", device_errors[0])
+    raise SystemExit(10)
