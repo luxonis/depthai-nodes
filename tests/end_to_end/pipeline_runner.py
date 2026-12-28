@@ -90,9 +90,12 @@ def run_pipeline(
 
     time.sleep(10)
 
+    archive = f"NN archive {nn_archive_path}"
+    if model:
+        archive += f" for model {model}"
+    device_label = f"{ip_platform} ({IP})" if IP else ip_platform
     print(
-        f"Testing model {model} from NN archive {nn_archive_path} on device with "
-        f"IP {IP} ({ip_platform}); native parsers: {native_parsers}",
+        f"Testing {archive} on {device_label}. Native parsers: {native_parsers}",
         flush=True,
     )
 
@@ -106,20 +109,21 @@ def run_pipeline(
         subprocess.run(command, check=True, timeout=PIPELINE_TIMEOUT)
     except subprocess.CalledProcessError as exc:
         if exc.returncode == 5:
-            pytest.fail(f"Selected archive for {model} does not support {ip_platform}.")
+            pytest.fail(f"{archive} does not support {ip_platform}.")
         if exc.returncode == 6:
             pytest.fail(f"Can't connect to the device with IP/mxid: {IP}")
         if exc.returncode == 8:
-            pytest.fail(
-                f"Selected model {model} is not supported by this pipeline test."
-            )
+            pytest.fail(f"This pipeline test does not support {archive}.")
         if exc.returncode == 9:
+            pytest.fail(f"Couldn't load {archive}.")
+        if exc.returncode == 10:
             pytest.fail(
-                f"Couldn't load NN archive {nn_archive_path} for model {model}."
+                f"A node failed on {ip_platform} while running {model or nn_archive_path}. "
+                "See the device error above."
             )
         raise RuntimeError("Pipeline crashed.") from exc
     except subprocess.TimeoutExpired:
         pytest.fail(
             f"Pipeline timed out after {PIPELINE_TIMEOUT}s on {ip_platform} "
-            f"using local NN archive {nn_archive_path}."
+            f"using {archive}."
         )
