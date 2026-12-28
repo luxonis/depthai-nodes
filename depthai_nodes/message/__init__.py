@@ -151,6 +151,13 @@ from .box_measurements import (
     BoxMeasurements,
     MeasurementStatus,
 )
+from .camera_movement import (
+    CameraMovementCalibrationState,
+    CameraMovementControl,
+    CameraMovementEvent,
+    CameraMovementReason,
+    CameraMovementStatus,
+)
 from .collection import Collection
 from .gathered_data import GatheredData
 from .measure_anything import (
@@ -193,4 +200,9 @@ __all__ = [
     "SupportPlaneVerificationResult",
     "AutoSupportPlaneResult",
     "CalibrationOutcome",
+    "CameraMovementCalibrationState",
+    "CameraMovementControl",
+    "CameraMovementEvent",
+    "CameraMovementReason",
+    "CameraMovementStatus",
 ]
