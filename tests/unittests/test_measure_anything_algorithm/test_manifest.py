@@ -43,12 +43,12 @@ def _write_evidence(root, manifest, evidence):
 def test_manifest_validates_installed_bytes_and_evidence():
     manifest = measure_anything.validate_manifest()
     assert manifest["candidate"]["id"] == measure_anything.ALGORITHM_ID
-    assert manifest["implementation"]["name"] == "diverse_ad_hybrid_oak4_python_01"
+    assert manifest["implementation"]["name"] == "hybrid_py_02"
     assert manifest["implementation"]["package_path"] == (
         "depthai_nodes/algorithms/measure_anything/implementation"
     )
     assert measure_anything.IMPLEMENTATION_NAME == "implementation"
-    assert manifest["source"]["configuration_version"] == "v013"
+    assert manifest["source"]["configuration_version"] == "v005"
     assert manifest["implementation"]["configuration_path"] == (
         "depthai_nodes/algorithms/measure_anything/implementation/scoped-settings.json"
     )
@@ -113,7 +113,7 @@ def test_manifest_validates_with_cp1252_default_encoding(monkeypatch):
 def test_editing_computation_fails_integrity_check(installed_copy):
     root, manifest = installed_copy
     source = (
-        root / manifest["implementation"]["package_path"] / "refinement" / "geometry.py"
+        root / manifest["implementation"]["package_path"] / "hybrid" / "geometry.py"
     )
     source.write_text(source.read_text(encoding="utf-8") + "\n", encoding="utf-8")
     with pytest.raises(ValueError, match="File hash mismatch.*geometry.py"):
@@ -149,7 +149,7 @@ def test_frozen_configuration_cannot_change_with_port_hashes(installed_copy):
     key = manifest["implementation"]["configuration_path"]
     path = root / key
     settings = json.loads(path.read_text(encoding="utf-8"))
-    settings["configuration"]["a"]["grabcut_iterations"] += 1
+    settings["configuration"]["calibration"] = None
     path.write_text(json.dumps(settings), encoding="utf-8")
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
     manifest["implementation"]["files_sha256"][key] = digest
@@ -176,7 +176,9 @@ def test_candidate_and_suppressed_metrics_are_checked(installed_copy):
         assert evaluation["null_reasons"][key]
     evaluation["metrics"]["dimension_errors_mm"]["height"]["median_absolute"] = 0
     _write_evidence(root, manifest, evidence)
-    with pytest.raises(ValueError, match="Visualization metrics mismatch"):
+    with pytest.raises(
+        ValueError, match="Suppressed metric must remain null|Visualization metrics mismatch"
+    ):
         _validate(root, manifest, check_bindings=False)
 
 
@@ -337,7 +339,7 @@ def test_numpy_candidate_has_no_obsolete_kernel_assets_or_imports():
         (root / name).exists()
         for name in ("native.py", "kernels.cpp", "build_native.py")
     )
-    assert (root / "refinement" / "numpy_ops.py").is_file()
+    assert (root / "hybrid" / "geometry.py").is_file()
     result = subprocess.run(
         [
             sys.executable,
@@ -474,12 +476,8 @@ def test_optional_scipy_does_not_prevent_type_imports():
 import sys
 sys.modules["scipy"] = None
 from depthai_nodes.algorithms.measure_anything import PointCloud, create_components
-try:
-    create_components()
-except ImportError as exc:
-    assert 'depthai-nodes[measure-anything]' in str(exc)
-else:
-    raise AssertionError("Missing scipy must produce an installation hint")
+components = create_components()
+assert callable(components.find_candidates) and callable(components.measure)
 """,
         ],
         capture_output=True,

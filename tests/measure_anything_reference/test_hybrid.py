@@ -142,32 +142,6 @@ def weak_scene():
     )
 
 
-def reference_box(key, recorded):
-    """Select the archived fit for the host's float32 polar angle rounding.
-
-    Both affected hulls have the same four axis-aligned edges. The negative horizontal
-    edge can round to float32 pi or its predecessor. Modulo pi/2 therefore adds a second
-    near-vertical orientation on some NumPy builds. Probe the input arithmetic
-    independently of the fitted output.
-    """
-    if key not in {"dropout", "weak"}:
-        return recorded
-
-    dx = np.array([-158.42, 0, 158.42, 0], np.float32)
-    dy = np.array([0, -218.94, 0, 218.94], np.float32)
-    if np.arctan2(dy, dx)[0] != np.float32(np.pi):
-        return recorded
-
-    # Frozen archive on Linux AMD64, identical for both scenes.
-    return {
-        "base_center_mm": [0.0, 0.0, 1000.0],
-        "length_axis": [1.0, 0.0, 0.0],
-        "length_mm": 218.94000244140625,
-        "width_mm": 158.4199981689453,
-        "height_mm": 110.0,
-    }
-
-
 def test_hybrid_matches_reference_geometries():
     import hashlib
     from dataclasses import asdict
@@ -208,29 +182,47 @@ def test_hybrid_matches_reference_geometries():
             if actual.decision == "eligible":
                 cloud = PointCloud(scene.cloud.xyz_mm[rows], scene.cloud.frame)
                 box = callbacks.measure(cloud, scene.plane)
-                reference = reference_box(key, ref["box"])
-                for field, value in asdict(box).items():
-                    np.testing.assert_allclose(
-                        value,
-                        reference[field],
-                        atol=1e-8,
-                        rtol=0,
-                        err_msg=f"{key}.{field}",
-                    )
+                reference = ref["box"]
+                if reference is None:
+                    assert box is None
+                else:
+                    assert box is not None
+                    for field, value in asdict(box).items():
+                        np.testing.assert_allclose(
+                            value,
+                            reference[field],
+                            atol=1e-8,
+                            rtol=0,
+                            err_msg=f"{key}.{field}",
+                        )
 
 
-def test_aligned_region_conversion_at_partial_grid_edges():
-    from depthai_nodes.algorithms.measure_anything.implementation.hybrid.verification import (
-        Raster,
+def test_measure_is_invariant_to_rigid_transform():
+    scene, parcel = render_scene((PARCEL,))
+    callbacks = create_components()
+    cloud = PointCloud(scene.cloud.xyz_mm[parcel.point_indices], scene.cloud.frame)
+    base = callbacks.measure(cloud, scene.plane)
+    assert base is not None
+
+    angle = 0.73
+    rot = np.array(
+        [
+            [np.cos(angle), -np.sin(angle), 0.0],
+            [np.sin(angle), np.cos(angle), 0.0],
+            [0.0, 0.0, 1.0],
+        ],
+        dtype=np.float64,
     )
-
-    rng = np.random.default_rng(42)
-    for view in weak_scene().views:
-        image = rng.integers(0, 256, (257, 259, *view.image.shape[2:]), dtype=np.uint8)
-        raster = Raster(replace(view, image=image), 4)
-        region = np.s_[48:65, 53:65]
-        local_rgb = raster.rgb_region(region)
-        local_lab = raster.lab_region(region)
-        assert "rgb" not in vars(raster)
-        np.testing.assert_array_equal(local_rgb, raster.rgb[region])
-        np.testing.assert_array_equal(local_lab, raster.lab[region])
+    shift = np.array([140.0, -85.0, 220.0], dtype=np.float64)
+    moved_xyz = (cloud.xyz_mm.astype(np.float64) @ rot.T + shift).astype(np.float32)
+    normal = rot @ np.asarray(scene.plane.normal, dtype=np.float64)
+    offset = float(scene.plane.offset_mm - np.dot(normal, shift))
+    moved_plane = SupportPlane(tuple(float(v) for v in normal), offset, scene.plane.frame)
+    moved = callbacks.measure(PointCloud(moved_xyz, cloud.frame), moved_plane)
+    assert moved is not None
+    np.testing.assert_allclose(
+        [moved.length_mm, moved.width_mm, moved.height_mm],
+        [base.length_mm, base.width_mm, base.height_mm],
+        atol=0.5,
+        rtol=0,
+    )

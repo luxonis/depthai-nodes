@@ -1,45 +1,26 @@
 {
   "schema_version": "measure-anything-evaluation-evidence/2",
-  "source_commit": "1fc378ca9102dff95b077005e1c59d242b54795d",
+  "source_commit": "0fe1bb41c2fc49bfeb1829feea4653b53f28eda6",
   "image": null,
   "build": {
     "kind": "native-source-archive",
     "artifact": {
-      "sha256": "cd4cdf3892281170bc5bc739fe3b8d16946119a1053da5707a6dd82c706520d2"
+      "sha256": "4c6da7bb3a8463c3b52d8bb25646f740602b1470c0c70cfda44e3fc8ace83ddf"
     }
   },
-  "settings_sha256": "0c792e7a345a343f5fe5236b4a6b258705abf1d9b9b2dcd7c6f495a64a83c43f",
+  "settings_sha256": "beb5fa28036d9a302690a1531554f31b0d140e6602a46b8aa3d0f30f9c4de4d0",
   "provenance": {
     "source_files_sha256": {
-      "algorithms/diverse_ad_hybrid_03/__init__.py": "9cace74151e95a9c135da736d0381dfc7fd8209df4ebc32b1b1cdcafb0c82568",
-      "algorithms/diverse_ad_hybrid_03/curvature.py": "5f689949bd5154e0c391dd00a16ac2c71e47c3ae91093281c7d129c9e26fddbe",
-      "algorithms/diverse_ad_hybrid_03/density.py": "584a7ebda08d4dc74a47ac88126b6ba4464adbc4cd4fd2d70400016e382974f5",
-      "algorithms/diverse_ad_hybrid_03/eligibility.py": "42c9fd15659ed0c199d890c4e2280e21e60cbc24d6f6c9f639bfad81fc91b27e",
-      "algorithms/diverse_ad_hybrid_03/height.py": "2d911ffae469d662f540f3d5e3813537c6bda9cd51a542384b0510f13f688358",
-      "algorithms/diverse_ad_hybrid_03/partial_partition.py": "d6838b03f41111ddace67806d1fe0f58ac7a63f4665d273775f3998305e79723",
-      "algorithms/diverse_ad_hybrid_03/surface.py": "c564b2d66707e45098612ebf32ce7b16f8515e876df95d1ffc22a1b36375cd0b",
-      "algorithms/diverse_ad_hybrid_oak4_python_01/__init__.py": "3cce4b6c3a39fafe39c13f2bf64600d83cf8e071ce2fdb15538267a8a88737f9",
-      "algorithms/diverse_ad_hybrid_oak4_python_01/boundary.py": "4ff2af432ee4d0a29f5290776dbca695b7e6c11339a7d8622e23378f565a8457",
-      "algorithms/diverse_ad_hybrid_oak4_python_01/configurations/v013.json": "0c792e7a345a343f5fe5236b4a6b258705abf1d9b9b2dcd7c6f495a64a83c43f",
-      "algorithms/diverse_ad_hybrid_oak4_python_01/connectivity.py": "cf4c02c0055d9fc4883942258d4cc63eec0ff3aab729b283a1dd12677b123bdb",
-      "algorithms/diverse_ad_hybrid_oak4_python_01/fitting.py": "c8c6053bdb8298cf22da1768729001126e6074ec7d753df1acebdcf585341552",
-      "algorithms/diverse_ad_hybrid_oak4_python_01/foreground.py": "6293155643e0285ee9e1f81be381cfc5d350bb5276e0b6bce309792d58ea6f7e",
-      "algorithms/diverse_ad_hybrid_oak4_python_01/groups.py": "57a27ea38684a3980636502de8faf365838e7cca33e4b44104c49fb31bab454d",
-      "algorithms/diverse_ad_hybrid_oak4_python_01/growth.py": "0c21ca1cb9dffba17157e80e53b740a608b5794f785dfe38c56b4c34f66fdd39",
-      "algorithms/diverse_ad_hybrid_oak4_python_01/projection.py": "f7d7c2431147e140720ec0d297e1aca9a149314b27bf4edb950af087e73c5063",
-      "algorithms/diverse_ad_hybrid_oak4_python_01/verification.py": "25485754b04ac467079060d9dff0e7127e217d8e7c409c7f1bfe08c2822f6592",
-      "algorithms/diverse_baseline_refinement_02/__init__.py": "cda620cf715388a9bd01b67f87f7a43ccda1f9e7730cdf02cf8634ecd32acc00",
-      "algorithms/diverse_baseline_refinement_02/appearance.py": "2d8930b59c921dfd3d2f2365aead32f94cbdee6af37b5f7b849b21f3e3b75217",
-      "algorithms/diverse_baseline_refinement_02/geometry.py": "27f20cfe5bad80a50bfd5f7270374eefb5fd2036675b3863b37875255a2f9b87",
-      "algorithms/diverse_baseline_refinement_02/measurement.py": "9f6d637874ce452b8e663f0b69a52e5a1aa0d6abd18d98a2bd06401a1c54c827",
-      "algorithms/diverse_baseline_refinement_02/numpy_ops.py": "03dc0a0199438a97e36d79a73d0063d071f705c97f4cacfde3385cf2aaea0eb5",
-      "algorithms/diverse_baseline_refinement_02/proposals.py": "d14276403be8a3bc8a8b663c5680cc09cc67accb4b8dde882f1f23e382c00fe1",
-      "algorithms/diverse_baseline_refinement_02/refinement.py": "dd7dcfb079155d408a6b94fd057c1b11aa0d35e1d498cdeb556d2b31168e06cc",
-      "algorithms/diverse_baseline_refinement_02/stereo.py": "a6e4c3f6de2b27a39018080c1a5597e81a10fceb20d4e94b8ab26268a09864ae",
-      "algorithms/diverse_baseline_refinement_02/support.py": "30c8b9581bf90349fee7a6166c69169a2354059a29f1e93083dc89865b4e8d15",
-      "algorithms/diverse_baseline_refinement_02/visibility.py": "b3395323db7f399a185b1cb8045e294dd9f7d1cc0445fcb56d961d2783ab89e5",
-      "algorithms/diverse_open_02/__init__.py": "c2e9f2115bdbc0ba76b4ea3e960a2204debc4c63405ec6dfee220a0176e1b41b",
-      "experiments/hybrid_python_speed/build.py": "ce34f5daefc3435d501f6677ec15dfbcac3168dffad8aca9ab0dcc460c86e79a",
+      "algorithms/hybrid_py_02/__init__.py": "6e46f029708b16eb6a09583c094a533f7219964e2f9966aaf52af3c104f26382",
+      "algorithms/hybrid_py_02/calibration.py": "17b3bb5fe892a8746691666563ed953c2faa055eb16ca2f793f4fb8affb43a2a",
+      "algorithms/hybrid_py_02/coherence.py": "825fba306340bbe0abb4d42c61146db493b95dd6301b727ea0b334f2803df9ed",
+      "algorithms/hybrid_py_02/configurations/v005.json": "beb5fa28036d9a302690a1531554f31b0d140e6602a46b8aa3d0f30f9c4de4d0",
+      "algorithms/hybrid_py_02/continuity.py": "c2e56fc93916c425c2068cdb63eef8e4050a0e4484b7c98d2f142f5db877dcc9",
+      "algorithms/hybrid_py_02/detection.py": "008cb947224a726e011d3a107dde4da70e04f986be0eb451552472ee8126e224",
+      "algorithms/hybrid_py_02/geometry.py": "a869347707adab57f5d5a0624b77974fcc5a53ce419da9266ef5caa4f77e87ee",
+      "algorithms/hybrid_py_02/outlines.py": "d74a2aad933fd85cde88c194bb22b8ee106cf8d980b73c4fb0dcf0d61475be1e",
+      "algorithms/hybrid_py_02/rim.py": "459618ceffc34d4986a634bb1ea752f5ba979f43e82d3edeecaaaedc27a8cece",
+      "algorithms/hybrid_py_02/support.py": "82c0cdc74370523f1e320e8c2f5cd81ea9676ff3fd388a2076f1ee2b647dc1c5",
       "requirements.txt": "42adaa0ac73e998f58ae7ea442277fb3ba43e6bc69cb74129cb587b58f1202b0",
       "runner/__init__.py": "c8fd3b737165cd95423a04efb019a5012163447bea118cafb36cf6e5a8a5dc22",
       "runner/__main__.py": "e079abe107f2d4f6d0627b7f859d19c59028aaf1fb5c819a2d88568583531ea8",
@@ -49,38 +30,39 @@
       "runner/identity.py": "54f235fc5d4f1df5b0d25e1d395e49b6e2e2d414969f564dc6d6aa64c23f3ed6",
       "runner/journal.py": "de30346a5ed872ece1d94dc4cc9d4be26d56103191a044d104be13295affd45b",
       "runner/scene.py": "280f5ba26030a63134f8d7859ef09f8c0e054b51cd88fbf3a9cc4f54b66da902",
-      "runner/workflow.py": "08ed8f84c648a0f6b78ff69c1e13584f47fc47509490469a88a01e53507ac5be",
-      "tools/ad_hybrid_run.py": "e3ce1b75c4523dc0f3b4e82bb8421b0959e2844456929499f0833e5dbca8da69"
+      "runner/workflow.py": "08ed8f84c648a0f6b78ff69c1e13584f47fc47509490469a88a01e53507ac5be"
     }
   },
-  "lineage_note": "Frozen Python source evaluation. Public fields only. Approval identifiers are hashed. No downstream accuracy claim.",
+  "lineage_note": "Frozen pure-Python source evaluation (hybrid_py_02/v005). Public aggregate fields only. Approval identifiers are hashed. No downstream accuracy claim.",
   "review": {
-    "provider": "Codex independent read-only source review, archive verification, focused tests and synthetic Runner checks",
-    "source_commit": "1fc378ca9102dff95b077005e1c59d242b54795d",
+    "provider": "Antigravity independent read-only source review, pure-Python audit, calibration size/toggle audit, focused tests and generalization stress tests",
+    "source_commit": "0fe1bb41c2fc49bfeb1829feea4653b53f28eda6",
     "findings": [],
-    "verdict": "No blocking or actionable findings.",
+    "verdict": "PASS WITH MINOR NOTES \u2014 No blocking or actionable findings.",
     "status": "completed",
-    "sha256": "f472d2c0a5aa50f938b11e309120e2e31bba76197b47be1e3e4e7fe8fe06c9db"
+    "sha256": "698a87b90398779110c5a13f9c080bee7c699bcf2f0a0b6be29216cf0e3c2ac2"
   },
   "public_export": {
     "schema_version": "public-evidence-export/1",
-    "reference_evidence_sha256": "d9f766ee08f56261079db10df0e1936d25e9d56dc6f870d0ea4cc9023baf058b"
+    "reference_evidence_sha256": "50062cffc516d2fcec324baa5004b85cb3426554f210dfb9203b3396b7db20db"
   },
   "validation": {
     "run": {
-      "id": "run-ca83c7ca2e304155851f137d448703bd",
-      "release_id": "release-8cef034650a64712a319a7de6cc0d1d1",
+      "id": "run-574d33ca4cf147a68bc2272e844887b4",
+      "release_id": "release-94ace9eefc1e44a7b9b43b47c71794b4",
       "candidate": {
-        "weight_sha256s": [],
-        "candidate_id": "algorithm-7e41e5c2e92243cf89858a47fb37b056",
-        "code_sha256": "5171131a037f3ee4f9ba4bfc69ef2d60039c686d8a0f64ddc0e21dec3fe003ec",
-        "build_sha256": "cd4cdf3892281170bc5bc739fe3b8d16946119a1053da5707a6dd82c706520d2",
+        "weight_sha256s": [
+          "beb5fa28036d9a302690a1531554f31b0d140e6602a46b8aa3d0f30f9c4de4d0"
+        ],
+        "candidate_id": "algorithm-5092a770ba604244badf766de352e4b3",
+        "code_sha256": "3c7f5231db476cbb9ab8b68e9a8710fd166013b5b7ccaa0478f572ed1a60af92",
+        "build_sha256": "4c6da7bb3a8463c3b52d8bb25646f740602b1470c0c70cfda44e3fc8ace83ddf",
         "dependencies_sha256": "42adaa0ac73e998f58ae7ea442277fb3ba43e6bc69cb74129cb587b58f1202b0",
-        "configuration_sha256": "258adfdcfe6311caa731f55a18ba720c9d8f281826d4a494a4541c6b5de90e61"
+        "configuration_sha256": "873952872febf58260d70e6c44d36117d05b132ab027dc5c105ded7111ade4fa"
       },
       "split": "validation",
       "input_mode": "supplied_plane",
-      "manifest_sha256": "d813c83213c4675dbb9450d61334c31012a914cfc8ae9639ae298cb674ff7391",
+      "manifest_sha256": "7c1baa49537c727ee9e3dac4ea57fe6ace55f0564c547c7d3089dd29322f68d4",
       "policy": {
         "version": "boxlab-evaluation/1",
         "iou_gate": 0.5,
@@ -107,14 +89,14 @@
       },
       "metric_version": "boxlab-run-metrics/3",
       "status": "sealed",
-      "expected_count": 88,
-      "accepted_count": 88,
-      "evaluation_id": "evaluation-a38dbc5ea47a4c4fb69aa4f5a604ed2a",
+      "expected_count": 882,
+      "accepted_count": 882,
+      "evaluation_id": "evaluation-7e4d2d1090a94f2b8c7314f40a2f1ed2",
       "test_request_id": null
     },
     "evaluation": {
-      "id": "evaluation-a38dbc5ea47a4c4fb69aa4f5a604ed2a",
-      "run_id": "run-ca83c7ca2e304155851f137d448703bd",
+      "id": "evaluation-7e4d2d1090a94f2b8c7314f40a2f1ed2",
+      "run_id": "run-574d33ca4cf147a68bc2272e844887b4",
       "status": "completed",
       "policy": {
         "version": "boxlab-evaluation/1",
@@ -134,114 +116,120 @@
       "feedback": "available",
       "suppressed_metrics": [],
       "metrics": {
-        "reference_count": 114,
-        "complete_match_count": 106,
+        "snapshot_count": 882,
+        "reference_count": 950,
+        "complete_match_count": 925,
         "failed_snapshot_count": 0,
-        "tp": 106,
-        "fp": 1,
-        "fn": 8,
-        "measurement_success_count": 25,
-        "precision": 0.9906542056074766,
-        "recall": 0.9298245614035088,
-        "f1": 0.9592760180995475,
-        "footprint_iou_mean": 0.911465669465463,
-        "matched_3d_iou_mean": 0.8787413080643811,
-        "all_reference_3d_iou_mean": 0.8170752513581088,
+        "tp": 925,
+        "fp": 26,
+        "fn": 25,
+        "measurement_success_count": 324,
+        "precision": 0.9726603575184016,
+        "recall": 0.9736842105263158,
+        "f1": 0.97317201472909,
+        "footprint_iou_mean": 0.8593767433794518,
+        "matched_3d_iou_mean": 0.8419994871424877,
+        "all_reference_3d_iou_mean": 0.819841605901896,
+        "dimension_output_coverage": 1.0,
+        "reference_dimension_coverage": 0.9736842105263158,
+        "measurement_success_rate": 0.3410526315789474,
         "dimension_errors_mm": {
           "length": {
-            "count": 106,
-            "bias": 0.06990698550236599,
-            "mae": 13.412631124378477,
-            "median_absolute": 5.36183697352185,
-            "p95_absolute": 61.9806182956627,
-            "mean_relative_absolute": 0.028357320471691202
+            "count": 925,
+            "bias": -0.5943291954981702,
+            "mae": 12.72149139331797,
+            "median_absolute": 4.81594253184824,
+            "p95_absolute": 46.2063480213376,
+            "mean_relative_absolute": 0.030282825588416887
           },
           "width": {
-            "count": 106,
-            "bias": 1.532808566411162,
-            "mae": 13.126007944283211,
-            "median_absolute": 4.445634147452325,
-            "p95_absolute": 41.63624847987815,
-            "mean_relative_absolute": 0.03162310732102802
+            "count": 925,
+            "bias": -0.8341344877292856,
+            "mae": 11.547634772758357,
+            "median_absolute": 4.16333708574817,
+            "p95_absolute": 41.38487767567566,
+            "mean_relative_absolute": 0.03721391212805572
           },
           "height": {
-            "count": 106,
-            "bias": 5.614341064169032,
-            "mae": 9.368391749593794,
-            "median_absolute": 3.355613323754055,
-            "p95_absolute": 37.4749126434326,
-            "mean_relative_absolute": 0.04543411484577339
+            "count": 925,
+            "bias": -0.28917254377313173,
+            "mae": 4.482006084199597,
+            "median_absolute": 1.63241948184714,
+            "p95_absolute": 16.6526286228433,
+            "mean_relative_absolute": 0.024137924728624298
           }
         }
       },
       "null_reasons": {}
     },
-    "receipt_sha256": "da18b23fa717624a13f67ab3a2f308cf91a6b5df9792b611c8a0a242a4b90c81"
+    "receipt_sha256": "3bb27851426644841a430ef1215ca3b1ff2832c9c0adcc95de00006c84bcf2d1"
   },
   "held_out_result": {
     "run": {
-      "id": "run-6596bee7407640c29b3a1391f6f6f001",
-      "release_id": "release-8cef034650a64712a319a7de6cc0d1d1",
+      "id": "run-dfb0269d14144ecca502e0f73f4648b7",
+      "release_id": "release-94ace9eefc1e44a7b9b43b47c71794b4",
       "candidate": {
-        "build_sha256": "cd4cdf3892281170bc5bc739fe3b8d16946119a1053da5707a6dd82c706520d2",
-        "candidate_id": "algorithm-7e41e5c2e92243cf89858a47fb37b056",
-        "code_sha256": "5171131a037f3ee4f9ba4bfc69ef2d60039c686d8a0f64ddc0e21dec3fe003ec",
-        "configuration_sha256": "258adfdcfe6311caa731f55a18ba720c9d8f281826d4a494a4541c6b5de90e61",
+        "weight_sha256s": [
+          "beb5fa28036d9a302690a1531554f31b0d140e6602a46b8aa3d0f30f9c4de4d0"
+        ],
+        "candidate_id": "algorithm-5092a770ba604244badf766de352e4b3",
+        "code_sha256": "3c7f5231db476cbb9ab8b68e9a8710fd166013b5b7ccaa0478f572ed1a60af92",
+        "build_sha256": "4c6da7bb3a8463c3b52d8bb25646f740602b1470c0c70cfda44e3fc8ace83ddf",
         "dependencies_sha256": "42adaa0ac73e998f58ae7ea442277fb3ba43e6bc69cb74129cb587b58f1202b0",
-        "weight_sha256s": []
+        "configuration_sha256": "873952872febf58260d70e6c44d36117d05b132ab027dc5c105ded7111ade4fa"
       },
       "split": "test",
       "input_mode": "supplied_plane",
-      "manifest_sha256": "6751cf0c8a7896136be3a4950333b8a1a38c60bd6c8b4609e754eb8381effac2",
+      "manifest_sha256": "ee2dc08246e2ebffb27652670d6473c04c67c2089f6fae84f6a1171e2dfd8176",
       "policy": {
-        "dimension_tolerance_mm": 5.0,
-        "dimension_units": "mm",
+        "version": "boxlab-evaluation/1",
         "iou_gate": 0.5,
         "matching": "maximum-cardinality-then-total-iou-stable/1",
-        "plane_angle_tolerance_deg": 5.0,
-        "plane_diagnostic_epsilon_mm": null,
-        "plane_normal_dot_epsilon": 1e-06,
-        "plane_offset_tolerance_mm": 15.0,
-        "unconfigured_tolerances": "report-unconfigured-no-hidden-defaults",
         "unmatched_predictions": "false_positive-no-ignored-regions",
-        "version": "boxlab-evaluation/1",
-        "visibility": "all-retained-views-full-object/1"
+        "visibility": "all-retained-views-full-object/1",
+        "dimension_units": "mm",
+        "dimension_tolerance_mm": 5.0,
+        "plane_angle_tolerance_deg": 5.0,
+        "plane_offset_tolerance_mm": 15.0,
+        "plane_diagnostic_epsilon_mm": null,
+        "unconfigured_tolerances": "report-unconfigured-no-hidden-defaults",
+        "plane_normal_dot_epsilon": 1e-06
       },
       "policy_sha256": "26abc2f98d574665a33d5c7abca94ba48837dd7962c3ec0bbc30c58b5114ca06",
       "execution": {
+        "synthetic": false,
+        "runtime_basis": "not_reported",
         "modalities": [
           "rig_calibration",
           "scene_cloud",
           "source_images"
-        ],
-        "runtime_basis": "not_reported",
-        "synthetic": false
+        ]
       },
       "metric_version": "boxlab-run-metrics/3",
       "status": "sealed",
-      "expected_count": 88,
-      "accepted_count": 88,
-      "evaluation_id": "evaluation-75be94fe54c34b3a8080e8f4419228f9",
-      "test_request_id": "test-request-355bdbf412804f9ba8481ed7832c3e96",
-      "authorization_sha256": "bf644dcde63b26ac5fb34707782f181ee7f8152e95f1352cebacf4ee6f96ceb0"
+      "expected_count": 882,
+      "accepted_count": 882,
+      "evaluation_id": "evaluation-d44e447cf09e4f5e8559eae4ff8b3ca9",
+      "test_request_id": "test-request-cface74006f84538a96ca016b5c9b9d0",
+      "authorization_sha256": "a94a5fa76003ae711ed28db6233afdd7a2a2bf48e7f9d91e3b2868dc44e54115"
     },
     "evaluation": {
-      "id": "evaluation-75be94fe54c34b3a8080e8f4419228f9",
-      "run_id": "run-6596bee7407640c29b3a1391f6f6f001",
+      "id": "evaluation-d44e447cf09e4f5e8559eae4ff8b3ca9",
+      "run_id": "run-dfb0269d14144ecca502e0f73f4648b7",
       "status": "completed",
       "policy": {
-        "dimension_tolerance_mm": 5.0,
-        "dimension_units": "mm",
+        "version": "boxlab-evaluation/1",
         "iou_gate": 0.5,
         "matching": "maximum-cardinality-then-total-iou-stable/1",
-        "plane_angle_tolerance_deg": 5.0,
-        "plane_diagnostic_epsilon_mm": null,
-        "plane_normal_dot_epsilon": 1e-06,
-        "plane_offset_tolerance_mm": 15.0,
-        "unconfigured_tolerances": "report-unconfigured-no-hidden-defaults",
         "unmatched_predictions": "false_positive-no-ignored-regions",
-        "version": "boxlab-evaluation/1",
-        "visibility": "all-retained-views-full-object/1"
+        "visibility": "all-retained-views-full-object/1",
+        "dimension_units": "mm",
+        "dimension_tolerance_mm": 5.0,
+        "plane_angle_tolerance_deg": 5.0,
+        "plane_offset_tolerance_mm": 15.0,
+        "plane_diagnostic_epsilon_mm": null,
+        "unconfigured_tolerances": "report-unconfigured-no-hidden-defaults",
+        "plane_normal_dot_epsilon": 1e-06
       },
       "metric_version": "boxlab-run-metrics/3",
       "feedback": "available",
@@ -254,43 +242,47 @@
         "dimension_errors_mm.width.p95_absolute"
       ],
       "metrics": {
-        "reference_count": 107,
-        "complete_match_count": 100,
+        "snapshot_count": 882,
+        "reference_count": 953,
+        "complete_match_count": 928,
         "failed_snapshot_count": 0,
-        "tp": 100,
-        "fp": 1,
-        "fn": 7,
-        "measurement_success_count": 24,
-        "precision": 0.9900990099009901,
-        "recall": 0.9345794392523364,
-        "f1": 0.9615384615384616,
-        "footprint_iou_mean": 0.9112810446366895,
-        "matched_3d_iou_mean": 0.888219394091864,
-        "all_reference_3d_iou_mean": 0.8301115832634243,
+        "tp": 928,
+        "fp": 18,
+        "fn": 25,
+        "measurement_success_count": 331,
+        "precision": 0.9809725158562368,
+        "recall": 0.9737670514165793,
+        "f1": 0.9773565034228542,
+        "footprint_iou_mean": 0.8603410213831969,
+        "matched_3d_iou_mean": 0.8445300007612512,
+        "all_reference_3d_iou_mean": 0.822375488674125,
+        "dimension_output_coverage": 1.0,
+        "reference_dimension_coverage": 0.9737670514165793,
+        "measurement_success_rate": 0.3473242392444911,
         "dimension_errors_mm": {
-          "height": {
-            "bias": 0.7097541761626301,
-            "count": 100,
-            "mae": 4.795837819030397,
-            "mean_relative_absolute": 0.02712102944220144,
-            "median_absolute": null,
-            "p95_absolute": null
-          },
           "length": {
-            "bias": 0.820372185706744,
-            "count": 100,
-            "mae": 10.131881858457259,
-            "mean_relative_absolute": 0.027914842371627814,
+            "count": 928,
+            "bias": 0.15532143000924814,
+            "mae": 11.771129094258532,
             "median_absolute": null,
-            "p95_absolute": null
+            "p95_absolute": null,
+            "mean_relative_absolute": 0.029484353836412108
           },
           "width": {
-            "bias": -3.23876447917952,
-            "count": 100,
-            "mae": 12.736235285727105,
-            "mean_relative_absolute": 0.03556439044477457,
+            "count": 928,
+            "bias": 0.028754528682635557,
+            "mae": 10.646564197302418,
             "median_absolute": null,
-            "p95_absolute": null
+            "p95_absolute": null,
+            "mean_relative_absolute": 0.03604049486610908
+          },
+          "height": {
+            "count": 928,
+            "bias": -0.31484126904829446,
+            "mae": 4.138123815218797,
+            "median_absolute": null,
+            "p95_absolute": null,
+            "mean_relative_absolute": 0.020480562971762248
           }
         }
       },
@@ -303,23 +295,23 @@
         "dimension_errors_mm.width.p95_absolute": "Held-out feedback keeps exact dimensional order statistics private"
       }
     },
-    "receipt_sha256": "e05e8560c70efe550ea66c1281f49913f1b5fde851e6a4d501a4a4c4681606a9",
+    "receipt_sha256": "270182caf0554d75cb476b5b6472c1764a2ac8b12abee11a0000f7cd507e0320",
     "test_request": {
       "schema_version": "boxlab-test-request/1",
       "status": "approved",
-      "id": "test-request-355bdbf412804f9ba8481ed7832c3e96",
+      "id": "test-request-cface74006f84538a96ca016b5c9b9d0",
       "run_ids": [
-        "run-6596bee7407640c29b3a1391f6f6f001"
+        "run-dfb0269d14144ecca502e0f73f4648b7"
       ],
-      "release_id": "release-8cef034650a64712a319a7de6cc0d1d1",
+      "release_id": "release-94ace9eefc1e44a7b9b43b47c71794b4",
       "feedback_timing": "after_batch_complete",
       "input_mode": "supplied_plane",
       "feedback_released": false,
-      "authorization_sha256": "bf644dcde63b26ac5fb34707782f181ee7f8152e95f1352cebacf4ee6f96ceb0"
+      "authorization_sha256": "a94a5fa76003ae711ed28db6233afdd7a2a2bf48e7f9d91e3b2868dc44e54115"
     },
     "disclosure": {
       "feedback_released": true,
-      "sha256": "81208ad4cc87c4be797dfa789e11e994f17cfb69310c558f0543aa08812c492f"
+      "disclosure_event_id": "audit-6fce5f03cbdb4ea69879056803b484e4"
     }
   }
 }

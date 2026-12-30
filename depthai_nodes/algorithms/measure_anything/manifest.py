@@ -1,7 +1,8 @@
 """Integrity checks for the installed MeasureAnything implementation.
 
 File keys are repository-relative paths beginning with ``depthai_nodes/``. Hashes
-cover raw installed bytes and exclude this self-describing manifest. The selected implementation uses no custom native kernels or binaries.
+cover raw installed bytes and exclude this self-describing manifest. The selected
+implementation uses no custom native kernels or binaries.
 """
 
 import hashlib
@@ -10,18 +11,18 @@ import re
 from pathlib import Path, PurePosixPath
 
 _DIGEST = re.compile(r"[0-9a-f]{64}\Z")
-_SOURCE_COMMIT = "1fc378ca9102dff95b077005e1c59d242b54795d"
-_EVIDENCE_COMMIT = "a0b8e8d61179a139da1ce7ec0040e8d43421cdcf"
+_SOURCE_COMMIT = "0fe1bb41c2fc49bfeb1829feea4653b53f28eda6"
+_EVIDENCE_COMMIT = "836530e108b26556f187782359ef538e81fef73a"
 _REFERENCE_VISUALIZATION_SHA256 = (
-    "1acb0deb17fe39015e014906709769033e7306cc923fb362807223dddddf8166"
+    "14694f59d233d1da743f7347a070eb51bf1ed9ba2bd30c4b5ecae63c68a6c401"
 )
 _REFERENCE_EVIDENCE_SHA256 = (
-    "d9f766ee08f56261079db10df0e1936d25e9d56dc6f870d0ea4cc9023baf058b"
+    "50062cffc516d2fcec324baa5004b85cb3426554f210dfb9203b3396b7db20db"
 )
-_EVIDENCE_SHA256 = "f6e80a9aeec2752f7a8749cbb9949c676779dc22e158edc7666faa6fdd6a6c3e"
+_EVIDENCE_SHA256 = "021e81a4f4bab9fadbeffb6d8f10d27b0ad7a4c98198169374df05c5595d0ef7"
 _BINARY_DISTRIBUTION = (
     "No custom native kernels, sources, build flags, or binaries; "
-    "computation uses NumPy, SciPy, and OpenCV."
+    "computation uses NumPy and OpenCV."
 )
 
 
@@ -154,6 +155,12 @@ def _validate(root: Path, manifest: dict, *, check_bindings: bool = True) -> dic
             f"Original candidate {field} mismatch",
         )
     _require(
+        candidate["weight_sha256s"]
+        == original["weight_sha256s"]
+        == [evidence["settings_sha256"]],
+        "Unexpected weights",
+    )
+    _require(
         hashlib.sha256(
             _canonical(
                 {"algorithm": settings["algorithm"], "parameters": configuration}
@@ -161,10 +168,6 @@ def _validate(root: Path, manifest: dict, *, check_bindings: bool = True) -> dic
         ).hexdigest()
         == candidate["configuration_sha256"],
         "Canonical configuration hash mismatch",
-    )
-    _require(
-        candidate["weight_sha256s"] == original["weight_sha256s"] == [],
-        "Unexpected weights",
     )
     _require(
         candidate["image_digest"] is None
@@ -212,17 +215,11 @@ def _validate(root: Path, manifest: dict, *, check_bindings: bool = True) -> dic
     original_files = evidence["provenance"]["source_files_sha256"]
     for digest in original_files.values():
         _digest(digest)
-    modules = {
-        _ALGORITHM_NAME: "hybrid",
-        "diverse_ad_hybrid_03": "shape",
-        "diverse_baseline_refinement_02": "refinement",
-        "diverse_open_02": "segmentation",
-    }
     expected_ports = {}
     for name in original_files:
-        if name.startswith("algorithms/") and name.endswith(".py"):
-            _, module, filename = name.split("/")
-            expected_ports[name] = f"{modules[module]}/{filename}"
+        if name.startswith(f"algorithms/{_ALGORITHM_NAME}/") and name.endswith(".py"):
+            _, _, filename = name.split("/")
+            expected_ports[name] = f"hybrid/{filename}"
     _require(
         source["source_to_port"] == expected_ports
         and all(
@@ -308,15 +305,6 @@ def _validate(root: Path, manifest: dict, *, check_bindings: bool = True) -> dic
         "Scene conventions mismatch",
     )
     _require(
-        inputs.get("validation_grids")
-        == {
-            "color": "2000x1500 NV12 decoded to RGB",
-            "left_right": "1280x800 GRAY8 unrectified",
-            "depth": "768x480 rectified when present (70 of 88), absent otherwise",
-        },
-        "Validation grids mismatch",
-    )
-    _require(
         manifest["port_verification"].get("numerical_dependencies")
         == {"numpy": "2.2.6", "scipy": "1.15.3", "opencv-python-headless": "4.12.0.88"},
         "Numerical dependency pins mismatch",
@@ -369,6 +357,11 @@ def _validate(root: Path, manifest: dict, *, check_bindings: bool = True) -> dic
             and run["accepted_count"] == run["expected_count"],
             "Incomplete frozen evaluation",
         )
+        for name in evaluation["suppressed_metrics"]:
+            value = evaluation["metrics"]
+            for part in name.split("."):
+                value = value[part]
+            _require(value is None, "Suppressed metric must remain null")
     _require(
         hashlib.sha256(evidence_bytes).hexdigest() == _EVIDENCE_SHA256,
         "Frozen evaluation evidence byte hash mismatch",
