@@ -1,173 +1,192 @@
 {
-  "candidate": "algorithm-7e41e5c2e92243cf89858a47fb37b056",
-  "build_sha256": "cd4cdf3892281170bc5bc739fe3b8d16946119a1053da5707a6dd82c706520d2",
-  "settings_sha256": "0c792e7a345a343f5fe5236b4a6b258705abf1d9b9b2dcd7c6f495a64a83c43f",
-  "scope": "Synthetic host fixtures. Exact decisions, ordered int32 index bytes and fitted fields against the source archive on the same host. Cross-platform test tolerance is 1e-8 absolute and zero relative for cuboid values.",
+  "schema_version": "measure-anything-port-comparison/1",
+  "candidate": "algorithm-5092a770ba604244badf766de352e4b3",
+  "source_commit": "0fe1bb41c2fc49bfeb1829feea4653b53f28eda6",
+  "reference_artifact": "4c6da7bb3a8463c3b52d8bb25646f740602b1470c0c70cfda44e3fc8ace83ddf",
+  "tolerance": {
+    "atol": 1e-08,
+    "rtol": 0
+  },
   "matched": {
     "floor": [],
     "one": [
       {
         "decision": "eligible",
-        "indices_sha256": "b2c67664e2f56ef07ec3fd807aad14d0d2767236207331bdb574282f59854f85",
-        "points": 5134,
+        "points": 6486,
+        "indices_sha256": "9b17b18265bebf63261fb0791c4dee6e329e167f771326daaf1f24f823c32bbd",
         "box": {
           "base_center_mm": [
-            0.0,
+            6.704469541318758e-06,
             210.0,
-            597.0786437988281
+            597.0786415770357
           ],
           "length_axis": [
-            1.0,
+            0.9999999999999938,
             0.0,
-            0.0
+            -1.1098171164676724e-07
           ],
-          "length_mm": 178.53334045410156,
-          "width_mm": 154.15728759765625,
-          "height_mm": 110.0
+          "length_mm": 181.1627821808007,
+          "width_mm": 156.08714329780693,
+          "height_mm": 109.33429589909277
         }
       }
     ],
     "two": [
       {
         "decision": "eligible",
-        "indices_sha256": "2135082e1d11076b5e31d105f815252bdd9d7ef6ed35a277e01f9f04439c8153",
-        "points": 8904,
+        "points": 2967,
+        "indices_sha256": "bb8899478934e23867eaf4d8ddd4b96251b8d6a649ad51b969c940068137c0a1",
         "box": {
           "base_center_mm": [
-            -105.01999950408936,
-            0.0,
+            105.02000153535639,
+            3.9485288567675525e-06,
             1000.0
           ],
           "length_axis": [
-            0.0,
-            1.0,
+            -5.235195106180489e-08,
+            -0.9999999999999987,
             0.0
           ],
-          "length_mm": 186.89999389648438,
-          "width_mm": 147.73999977111816,
-          "height_mm": 110.0
+          "length_mm": 186.90000915527344,
+          "width_mm": 147.74002075195312,
+          "height_mm": 109.99999999999987
         }
       },
       {
         "decision": "eligible",
-        "indices_sha256": "08c1dfd932606eefffc5a4eb8ffd69707db93191613446360e9fa1d644e6aa8d",
-        "points": 8904,
+        "points": 2965,
+        "indices_sha256": "a0f63696b808b5f2e378bf697986092ae096c106485347278e5100e48d3477db",
         "box": {
           "base_center_mm": [
-            105.01999950408936,
-            0.0,
+            -105.02000342441575,
+            7.007494744470932e-06,
             1000.0
           ],
           "length_axis": [
-            0.0,
-            1.0,
+            -9.074854532934696e-09,
+            -0.9999999999999999,
             0.0
           ],
-          "length_mm": 186.89999389648438,
-          "width_mm": 147.73999977111816,
-          "height_mm": 110.0
+          "length_mm": 186.90000915527344,
+          "width_mm": 147.74002075195312,
+          "height_mm": 109.99999999999987
         }
       }
     ],
     "dropout": [
       {
         "decision": "eligible",
-        "indices_sha256": "2074bace52aa862e1ab92b048c162ff03f6020a73d8465f2a39d1bcff35d2e1b",
         "points": 10324,
+        "indices_sha256": "2074bace52aa862e1ab92b048c162ff03f6020a73d8465f2a39d1bcff35d2e1b",
         "box": {
           "base_center_mm": [
-            -3.812366529132305e-06,
-            -7.422951501553207e-13,
+            -9.052401139797439e-07,
+            1.2510621871797412e-06,
             1000.0
           ],
           "length_axis": [
-            1.0,
-            1.9470718370939721e-07,
+            0.9999999999999999,
+            1.1428356407785992e-08,
             0.0
           ],
-          "length_mm": 218.939989884857,
-          "width_mm": 158.42000502080796,
-          "height_mm": 110.0
+          "length_mm": 218.94000244140625,
+          "width_mm": 158.4199981689453,
+          "height_mm": 110.00000000000057
         }
       }
     ],
     "edge": [
       {
         "decision": "partially_visible",
-        "indices_sha256": "2074bace52aa862e1ab92b048c162ff03f6020a73d8465f2a39d1bcff35d2e1b",
-        "points": 10324
+        "points": 10321,
+        "indices_sha256": "230b6e76a39e345a7a620228a0a590a28ef92c7d8be4a137a555e9a1a9228dfd"
       }
     ],
     "blank": [
       {
-        "decision": "uncertain",
-        "indices_sha256": "b2c67664e2f56ef07ec3fd807aad14d0d2767236207331bdb574282f59854f85",
-        "points": 5134
+        "decision": "eligible",
+        "points": 6486,
+        "indices_sha256": "9b17b18265bebf63261fb0791c4dee6e329e167f771326daaf1f24f823c32bbd",
+        "box": {
+          "base_center_mm": [
+            6.704469541318758e-06,
+            210.0,
+            597.0786415770357
+          ],
+          "length_axis": [
+            0.9999999999999938,
+            0.0,
+            -1.1098171164676724e-07
+          ],
+          "length_mm": 181.1627821808007,
+          "width_mm": 156.08714329780693,
+          "height_mm": 109.33429589909277
+        }
       }
     ],
     "weak": [
       {
         "decision": "eligible",
-        "indices_sha256": "729896eaab5a40dffd4a113fd2374ff9d6294e454b728fdbc5d074ebac05c372",
-        "points": 11160,
+        "points": 3715,
+        "indices_sha256": "49bb46193618e5ff7fda860b0af80fbcb9d600b2ee32e8488206e9c75d511d9a",
         "box": {
           "base_center_mm": [
-            0.0,
-            0.0,
+            -1.2364772459250162e-06,
+            -9.184383600313595e-07,
             1000.0
           ],
           "length_axis": [
-            1.0,
-            1.9470718370939721e-07,
+            0.9999999999999968,
+            -8.070845959499167e-08,
             0.0
           ],
-          "length_mm": 218.9399946121916,
-          "width_mm": 158.42000212340923,
-          "height_mm": 110.0
+          "length_mm": 218.9400177001953,
+          "width_mm": 158.42001342773438,
+          "height_mm": 109.99999999999984
         }
       }
     ],
     "calibrated": [
       {
         "decision": "eligible",
-        "indices_sha256": "b2c67664e2f56ef07ec3fd807aad14d0d2767236207331bdb574282f59854f85",
-        "points": 5134,
+        "points": 6486,
+        "indices_sha256": "9b17b18265bebf63261fb0791c4dee6e329e167f771326daaf1f24f823c32bbd",
         "box": {
           "base_center_mm": [
-            0.0,
+            6.704469541318758e-06,
             210.0,
-            597.0786437988281
+            597.0786415770357
           ],
           "length_axis": [
-            1.0,
+            0.9999999999999938,
             0.0,
-            0.0
+            -1.1098171164676724e-07
           ],
-          "length_mm": 178.53334045410156,
-          "width_mm": 154.15728759765625,
-          "height_mm": 110.0
+          "length_mm": 181.1627821808007,
+          "width_mm": 156.08714329780693,
+          "height_mm": 109.33429589909277
         }
       }
     ],
     "repeat": [
       {
         "decision": "eligible",
-        "indices_sha256": "b2c67664e2f56ef07ec3fd807aad14d0d2767236207331bdb574282f59854f85",
-        "points": 5134,
+        "points": 6486,
+        "indices_sha256": "9b17b18265bebf63261fb0791c4dee6e329e167f771326daaf1f24f823c32bbd",
         "box": {
           "base_center_mm": [
-            0.0,
+            6.704469541318758e-06,
             210.0,
-            597.0786437988281
+            597.0786415770357
           ],
           "length_axis": [
-            1.0,
+            0.9999999999999938,
             0.0,
-            0.0
+            -1.1098171164676724e-07
           ],
-          "length_mm": 178.53334045410156,
-          "width_mm": 154.15728759765625,
-          "height_mm": 110.0
+          "length_mm": 181.1627821808007,
+          "width_mm": 156.08714329780693,
+          "height_mm": 109.33429589909277
         }
       }
     ]
