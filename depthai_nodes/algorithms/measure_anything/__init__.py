@@ -27,10 +27,10 @@ from .implementation.scene import (
     project_points,
 )
 
-ALGORITHM_ID = "algorithm-5e4abc3a09b54148950317cdeac60ba2"
+ALGORITHM_ID = "algorithm-5092a770ba604244badf766de352e4b3"
 IMPLEMENTATION_NAME = "implementation"
-_ALGORITHM_NAME = "fast_baseline_oak4_visibility_01"
-_CONFIGURATION_VERSION = "v002"
+_ALGORITHM_NAME = "hybrid_py_02"
+_CONFIGURATION_VERSION = "v005"
 
 
 def create_components() -> Components:

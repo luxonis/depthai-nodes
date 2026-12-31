@@ -75,6 +75,19 @@ class CameraView:
 
 
 @dataclass(frozen=True)
+class CameraDomain:
+    """Calibration and dimensions of the retained depth rectangle."""
+
+    role: Literal["depth"]
+    width: int
+    height: int
+    intrinsics: Matrix3
+    distortion_model: str
+    distortion_coefficients: tuple[float, ...]
+    scene_to_camera_mm: Matrix4
+
+
+@dataclass(frozen=True)
 class Scene:
     """Point cloud, support plane and calibrated images for one capture interval.
 
@@ -91,6 +104,7 @@ class Scene:
     cloud: PointCloud
     plane: SupportPlane
     views: tuple[CameraView, ...]
+    depth_view: CameraDomain | None = None
 
 
 @dataclass(frozen=True)
@@ -150,7 +164,9 @@ class SceneError(ValueError):
     """A frozen artifact or its scene metadata could not be decoded."""
 
 
-def project_points(xyz_mm: NDArray, view: CameraView) -> NDArray[np.float64]:
+def project_points(
+    xyz_mm: NDArray, view: CameraView | CameraDomain
+) -> NDArray[np.float64]:
     """Project scene XYZ into a calibrated image while preserving point order.
 
     The view's transform and lens model produce image coordinates without

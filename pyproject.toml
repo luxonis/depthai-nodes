@@ -68,6 +68,7 @@ ignore_missing_imports = true
 
 [tool.pyright]
 include = ["depthai_nodes"]
+exclude = ["depthai_nodes/algorithms/measure_anything/implementation/hybrid"]
 pythonVersion = "3.10"
 typeCheckingMode = "basic"
 

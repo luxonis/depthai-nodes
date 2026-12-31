@@ -1,51 +1,64 @@
 {
-  "schema_version": "measure-anything-algorithm-manifest/3",
+  "schema_version": "measure-anything-algorithm-manifest/4",
   "implementation": {
-    "name": "fast_baseline_oak4_visibility_01",
+    "name": "hybrid_py_02",
     "package_path": "depthai_nodes/algorithms/measure_anything/implementation",
     "configuration_path": "depthai_nodes/algorithms/measure_anything/implementation/scoped-settings.json",
-    "configuration_sha256": "66f029694119c77ddad557bd58257b8743e7f284441d94a317b08fffc5496f10",
+    "configuration_sha256": "beb5fa28036d9a302690a1531554f31b0d140e6602a46b8aa3d0f30f9c4de4d0",
+    "configuration_pointer": "/configuration",
     "files_sha256": {
       "depthai_nodes/algorithms/__init__.py": "c5235d0aeaf840d21066d88f4529091e36ea97295c8a81f6dd881687ad93bbb6",
-      "depthai_nodes/algorithms/measure_anything/__init__.py": "5aa9e7615fab1febcddb24fd6cd3d9d21cae8b49bcd62769b80aef48ecee1dd6",
-      "depthai_nodes/algorithms/measure_anything/implementation/__init__.py": "f5b46b349e65c786c81f287e5c042901c7cba570b3c33118c19dc106fa429870",
+      "depthai_nodes/algorithms/measure_anything/__init__.py": "3ad3cbae42d95172a451b8b2cc0c7276f3d1d5cc1754e7e0807b507bd5ad35ae",
+      "depthai_nodes/algorithms/measure_anything/implementation/__init__.py": "5962d1e4b3edc871c8c0513c3570c894a082fda88889b04d66a55d761b21a9d4",
+      "depthai_nodes/algorithms/measure_anything/implementation/callbacks.py": "26a167c24ad62f1c2f31548a6ddb55c8eef86a14283af8bb4f84af478828327c",
       "depthai_nodes/algorithms/measure_anything/implementation/components.py": "ff22b1a92402e6cd1aa79a049fea88051381128bf1dac59ccac3322b1048cc91",
-      "depthai_nodes/algorithms/measure_anything/implementation/evaluation-evidence.json": "e340730a3045a515cc8efb6bdc70b6cfa8540c6e1d07e1ea8b59f13cce6207fe",
-      "depthai_nodes/algorithms/measure_anything/implementation/factory.py": "bae32d45489b3b0f1574980dd1a41f11f749ab42dfb9afd3751c78b46d519310",
-      "depthai_nodes/algorithms/measure_anything/implementation/geometry.py": "d780cdc1a54fe7b5c90dd495347f8795707126561ac6fc302670172661cdaddb",
-      "depthai_nodes/algorithms/measure_anything/implementation/numpy_ops.py": "d537ea02fe2ff48e3b6df081fb2e3c511306fa974571587cd8ccc8f988161214",
+      "depthai_nodes/algorithms/measure_anything/implementation/evaluation-evidence.json": "021e81a4f4bab9fadbeffb6d8f10d27b0ad7a4c98198169374df05c5595d0ef7",
+      "depthai_nodes/algorithms/measure_anything/implementation/hybrid/__init__.py": "6fdccef259325e654d84cb930ee8b04a66eff68d6aaec522d5edb36bf20d269a",
+      "depthai_nodes/algorithms/measure_anything/implementation/hybrid/calibration.py": "17b3bb5fe892a8746691666563ed953c2faa055eb16ca2f793f4fb8affb43a2a",
+      "depthai_nodes/algorithms/measure_anything/implementation/hybrid/coherence.py": "301703db91a1f428ff4fe35c81c24dfe1f3b9f27e1644d8ba7bd5f9a1352c707",
+      "depthai_nodes/algorithms/measure_anything/implementation/hybrid/continuity.py": "c2e56fc93916c425c2068cdb63eef8e4050a0e4484b7c98d2f142f5db877dcc9",
+      "depthai_nodes/algorithms/measure_anything/implementation/hybrid/detection.py": "b07f5c882a4c2144639db97482d23657e5d91c876816355d10ca8d814ead341c",
+      "depthai_nodes/algorithms/measure_anything/implementation/hybrid/geometry.py": "c989af567b5e23f5d86e3685f6e99520b1c53d23742c3dcb28fb6365bc391ebd",
+      "depthai_nodes/algorithms/measure_anything/implementation/hybrid/outlines.py": "1b2dd4eb7ade5ad655f2e938445cf792af737062f37a42aee745441cfdbe89fd",
+      "depthai_nodes/algorithms/measure_anything/implementation/hybrid/rim.py": "8552738170939928f36a527861036a70bb247f7f58be6d41108f2d977587c5ae",
+      "depthai_nodes/algorithms/measure_anything/implementation/hybrid/support.py": "095104b96dcd3fccee903a36eb3374a068f6edd8234d61c36cf58a02bf6ffd67",
       "depthai_nodes/algorithms/measure_anything/implementation/reference-requirements.txt": "42adaa0ac73e998f58ae7ea442277fb3ba43e6bc69cb74129cb587b58f1202b0",
-      "depthai_nodes/algorithms/measure_anything/implementation/scene.py": "c0255f54039e08a1fbe3099d879c4f287a96360544f7a1b1deff91cc0518a0ab",
-      "depthai_nodes/algorithms/measure_anything/implementation/scoped-settings.json": "66f029694119c77ddad557bd58257b8743e7f284441d94a317b08fffc5496f10",
-      "depthai_nodes/algorithms/measure_anything/implementation/visibility.py": "46e4bdd9c1ce4c045ccd9a2d7166ecbf6edb89cd19a244301d36135513318be2",
-      "depthai_nodes/algorithms/measure_anything/implementation/visualization.html": "d25983f1160f95e3ad770647f681f71543f86b460e885d5a03ed2219fc4df498",
-      "depthai_nodes/algorithms/measure_anything/manifest.py": "5d31d37e29d9d4b5735a6e7e1ec6fbb6852c717e46625ffc5a3fcde8db47bea1",
+      "depthai_nodes/algorithms/measure_anything/implementation/scene.py": "b14a96811881b197fab8050a988edc4253f70718a65137bf445fe0f10cd40e10",
+      "depthai_nodes/algorithms/measure_anything/implementation/scoped-settings.json": "beb5fa28036d9a302690a1531554f31b0d140e6602a46b8aa3d0f30f9c4de4d0",
+      "depthai_nodes/algorithms/measure_anything/implementation/visualization.html": "14694f59d233d1da743f7347a070eb51bf1ed9ba2bd30c4b5ecae63c68a6c401",
+      "depthai_nodes/algorithms/measure_anything/manifest.py": "8ed8c1dda23002c60a7fa8f388440efb68781f8f9ae0390c2ca27abec47ed7cd",
       "depthai_nodes/message/measure_anything.py": "293bab0b45df214692f3c4dcc257c9e067b11a24031ef72e96dfdc12448a33c2",
       "depthai_nodes/message/support_plane.py": "0eaeec70dda37d48b3160d1f1a14cffce766f23182289d1b569ffb444f1f44e3",
       "depthai_nodes/node/measure_anything_detector/__init__.py": "4b47171911e6ffae1c0d8ff80128b603f54beadbc65cb3c893ba697db23d530a",
-      "depthai_nodes/node/measure_anything_detector/measure_anything_detector.py": "2d69426e7b84d84827daa647dc5aaeceee9cdd60c64e90db23d51355c7423b67",
-      "depthai_nodes/node/measure_anything_detector/scene.py": "3a17cef180e6f4074b716471c85f40965d4932e50bc043c2e87b6820d96c6d38",
+      "depthai_nodes/node/measure_anything_detector/measure_anything_detector.py": "cd06e49979284f8564c5789dda6fe58bfe3c75f634382db131586481fa5dd587",
+      "depthai_nodes/node/measure_anything_detector/runtime.py": "4f56f10593dce383b9c26c1db3ba6c88f6ca4e253e6a21d0ea62260f09e88ea6",
+      "depthai_nodes/node/measure_anything_detector/scene.py": "b317236f7d930b461b14b5af9c580e35c0a40934dbe07aa94c8d60db413b4dcb",
+      "depthai_nodes/node/measure_anything_detector/transport.py": "c71907e66f621ad4369690e3b6a560ad092f0099190b69e705f85eb52c3bb7f6",
       "depthai_nodes/node/measure_anything_dimensioner/__init__.py": "f23c5d006aa7a0e8b0700c2736c6f0e3ee143fd6c56230a6d854bda01be7c371",
       "depthai_nodes/node/measure_anything_dimensioner/measure_anything_dimensioner.py": "d47cd2872cf2f30f98f93de93a91da0a983bfef1568991e67d6e2c81de0b1f6f"
     },
-    "binary_distribution": "No custom native kernels, sources, build flags, or binaries; computation uses NumPy, SciPy, and OpenCV.",
+    "binary_distribution": "No custom native kernels, sources, build flags, or binaries; computation uses NumPy and OpenCV.",
     "native_build_flags": [],
-    "tested_native_binaries": [],
-    "configuration_pointer": "/configuration"
+    "tested_native_binaries": []
   },
   "source": {
-    "commit": "d5e35e17d75f91368889dc53d950792eed4096e6",
-    "evidence_commit": "d5964eee714737750787066fc24bc29744536d45",
-    "algorithm": "fast_baseline_oak4_visibility_01",
-    "configuration_version": "v002",
-    "settings_path": "algorithms/fast_baseline_oak4_visibility_01/configurations/v002.json",
-    "settings_file_sha256": "66f029694119c77ddad557bd58257b8743e7f284441d94a317b08fffc5496f10",
+    "commit": "0fe1bb41c2fc49bfeb1829feea4653b53f28eda6",
+    "evidence_commit": "836530e108b26556f187782359ef538e81fef73a",
+    "algorithm": "hybrid_py_02",
+    "configuration_version": "v005",
+    "settings_path": "algorithms/hybrid_py_02/configurations/v005.json",
+    "settings_file_sha256": "beb5fa28036d9a302690a1531554f31b0d140e6602a46b8aa3d0f30f9c4de4d0",
     "evidence_path": "depthai_nodes/algorithms/measure_anything/implementation/evaluation-evidence.json",
     "source_to_port": {
-      "__init__.py": "factory.py",
-      "geometry.py": "geometry.py",
-      "visibility.py": "visibility.py",
-      "numpy_ops.py": "numpy_ops.py"
+      "algorithms/hybrid_py_02/__init__.py": "hybrid/__init__.py",
+      "algorithms/hybrid_py_02/calibration.py": "hybrid/calibration.py",
+      "algorithms/hybrid_py_02/coherence.py": "hybrid/coherence.py",
+      "algorithms/hybrid_py_02/continuity.py": "hybrid/continuity.py",
+      "algorithms/hybrid_py_02/detection.py": "hybrid/detection.py",
+      "algorithms/hybrid_py_02/geometry.py": "hybrid/geometry.py",
+      "algorithms/hybrid_py_02/outlines.py": "hybrid/outlines.py",
+      "algorithms/hybrid_py_02/rim.py": "hybrid/rim.py",
+      "algorithms/hybrid_py_02/support.py": "hybrid/support.py"
     },
     "publisher": "Luxonis"
   },
@@ -61,42 +74,43 @@
   },
   "port_verification": {
     "record_path": "docs/measure-anything/implementation.md",
-    "reference_artifact": "bad3b09ff518e15b05db814bdc8bb40d26818328f38a1dddf78d4fc9523d322c",
+    "reference_artifact": "4c6da7bb3a8463c3b52d8bb25646f740602b1470c0c70cfda44e3fc8ace83ddf",
     "comparison": {
       "path": "docs/measure-anything/comparison.json",
-      "sha256": "e85afda64d817ae1d78c83a30cbfa71658b1834e8af2d497159781afce6947a7",
-      "url": "https://github.com/luxonis/depthai-nodes/blob/ce406ed9bb8d5e6fde14694100a4000830da533f/docs/measure-anything/comparison.json"
+      "sha256": "aa5f64d62dfb40fd154ee918e111daf30977af4e95bdeaa1d08180e3bce92ffb",
+      "url": "https://github.com/luxonis/depthai-nodes/blob/14ae0f79d6f4cfbe67bafdb61c5d527d6c54f9aa/docs/measure-anything/comparison.json"
     },
     "adaptations": [
-      "Relocate computation imports; keep the private lazy entry point and neutral scene types.",
-      "Keep existing public nodes, message conversion, profile warnings, and ownership semantics.",
-      "No custom native kernel assets apply to this candidate.",
-      "Runtime packaging pins OpenCV-headless 4.10.0.84; reference evaluation and retained port comparisons used 4.12.0.88. Repository CI exercises the runtime, but full reference parity and algorithm accuracy/performance on this dependency override have not been established.",
-      "Publish explicitly derived evidence and visualization exports, retaining original checksums and numerical results.",
-      "Load the frozen configuration directly from the original scoped-settings.json configuration object instead of shipping a separately serialized configuration.json. Original settings bytes, canonical configuration hash, candidate identity, and factory input are unchanged.",
-      "Document internal computation contracts without changing executable logic or frozen settings.",
-      "Express existing NumPy, OpenCV, SciPy and message contracts for static type checking without changing frozen numerical operations or settings."
-    ]
+      "Mechanically relocate imports in the nine pure-Python modules of algorithms/hybrid_py_02/ from runner to ..callbacks and apply minor lint formatting without modifying thresholds, geometry, or calibration weights.",
+      "Pass the original nested configuration directly (including embedded 137,890 B measurement and 91,067 B detector parameters) and preserve segment point ordering.",
+      "Keep SDK messages and source timing in the parent and copy selected rows before slot reuse.",
+      "Export only public aggregate and provenance fields. Copy the reviewed offline walkthrough byte for byte."
+    ],
+    "numerical_dependencies": {
+      "numpy": "2.2.6",
+      "scipy": "1.15.3",
+      "opencv-python-headless": "4.12.0.88"
+    }
   },
   "visualization": {
     "path": "depthai_nodes/algorithms/measure_anything/implementation/visualization.html",
-    "sha256": "d25983f1160f95e3ad770647f681f71543f86b460e885d5a03ed2219fc4df498",
-    "source_commit": "4b3853742c34a2d4548cfb599e05f37217dcec83",
-    "source_path": "algorithms/fast_baseline_oak4_visibility_01/visualization.html",
-    "source_sha256": "9dabd2783d4afdbc61217091fe341e8bb30c9cbc796cb5401125bf8c8f7c328e",
-    "adaptations": [
-      "Public documentation export removes nonpublic references, relabels support-module paths and uses bundled source links; scientific data is unchanged."
-    ],
+    "sha256": "14694f59d233d1da743f7347a070eb51bf1ed9ba2bd30c4b5ecae63c68a6c401",
+    "source_commit": "836530e108b26556f187782359ef538e81fef73a",
+    "source_path": "algorithms/hybrid_py_02/visualization.html",
+    "source_sha256": "14694f59d233d1da743f7347a070eb51bf1ed9ba2bd30c4b5ecae63c68a6c401",
+    "adaptations": [],
     "source_publisher": "Luxonis",
-    "reference_sha256": "c195176e3d77e4df433ea824bb219c7a91ef17412792635baf106ef6c6a2ae32"
+    "reference_sha256": "14694f59d233d1da743f7347a070eb51bf1ed9ba2bd30c4b5ecae63c68a6c401"
   },
   "candidate": {
-    "id": "algorithm-5e4abc3a09b54148950317cdeac60ba2",
-    "weight_sha256s": [],
-    "code_sha256": "f2a20d3ed2067386b498019361c0491619838a2ce88049a9e22e01f5bf10a74b",
-    "build_sha256": "bad3b09ff518e15b05db814bdc8bb40d26818328f38a1dddf78d4fc9523d322c",
+    "weight_sha256s": [
+      "beb5fa28036d9a302690a1531554f31b0d140e6602a46b8aa3d0f30f9c4de4d0"
+    ],
+    "code_sha256": "3c7f5231db476cbb9ab8b68e9a8710fd166013b5b7ccaa0478f572ed1a60af92",
+    "build_sha256": "4c6da7bb3a8463c3b52d8bb25646f740602b1470c0c70cfda44e3fc8ace83ddf",
     "dependencies_sha256": "42adaa0ac73e998f58ae7ea442277fb3ba43e6bc69cb74129cb587b58f1202b0",
-    "configuration_sha256": "958a8f9760c2afe310178933f59e28c93054663af9cf90619cebc72865c7d0a6",
+    "configuration_sha256": "873952872febf58260d70e6c44d36117d05b132ab027dc5c105ded7111ade4fa",
+    "id": "algorithm-5092a770ba604244badf766de352e4b3",
     "image_digest": null,
     "build_kind": "native-source-archive"
   }

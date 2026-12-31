@@ -6,98 +6,82 @@ Luxonis measurement algorithm in
 Node class docstrings describe wiring, calibration, configuration and outputs:
 [detector](../../depthai_nodes/node/measure_anything_detector/measure_anything_detector.py)
 and [dimensioner](../../depthai_nodes/node/measure_anything_dimensioner/measure_anything_dimensioner.py).
-The [interactive guide](../../depthai_nodes/algorithms/measure_anything/implementation/visualization.html)
-explains the algorithm, real validation examples, accuracy and performance scopes.
 Integration requirements are in [CONTRIBUTING.md](../../CONTRIBUTING.md#measureanything-integration).
+
+## Ordered streaming
+
+`MeasureAnythingDetector.build(..., numWorkers=1)` runs detection inline by default.
+Set `numWorkers` to 2, 3 or 4 for persistent spawned processes. Start the pipeline
+under `if __name__ == "__main__":` so spawned workers can import the main module.
+Direct `process()` calls remain synchronous. Use them only when streaming is stopped.
+
+Each worker owns one 15 MiB shared memory slot. Linux needs at least 4 MiB free
+in `/dev/shm` beyond these slots. The parent reserves all Linux slots with
+`posix_fallocate` before starting workers. Unsupported allocation or insufficient
+space fails startup. Spawned workers verify the OpenCV and NumPy/SciPy BLAS
+thread limits. Accelerate requires macOS 15 or later for this check.
+Use the inline default where the installed backend cannot be verified. The parent keeps the SDK messages, the selected
+plane and source timestamps. Workers receive numerical data and calibration.
+The detector publishes each result in input order and copies selected points before
+reusing that slot. A slow earlier frame can delay later results. The dimensioner
+fits objects in the parent. Failed frames remain distinct from empty results.
 
 ## Frozen identity
 
-| Field                             | Selected value                               |
-| --------------------------------- | -------------------------------------------- |
-| Algorithm / configuration         | `fast_baseline_oak4_visibility_01/v002`      |
-| Candidate identity                | `algorithm-5e4abc3a09b54148950317cdeac60ba2` |
-| Reference implementation revision | `d5e35e17d75f91368889dc53d950792eed4096e6`   |
-| Reference evaluation revision     | `d5964eee714737750787066fc24bc29744536d45`   |
+Both nodes use pure-Python `hybrid_py_02/v005`, candidate
+`algorithm-5092a770ba604244badf766de352e4b3`. The evaluated source is
+`0fe1bb41c2fc49bfeb1829feea4653b53f28eda6`. The
+[manifest](../../depthai_nodes/algorithms/measure_anything/manifest.json)
+maps all 9 pure-Python algorithm modules from `algorithms/hybrid_py_02/` into
+`depthai_nodes/algorithms/measure_anything/implementation/hybrid/`, records the
+runtime adapters, and pins the settings (`scoped-settings.json`, including
+embedded compact measurement calibration of 137,890 bytes), Python source
+archive, dependencies, and installed files.
 
-MeasureAnything is the public API family name. It does not broaden this
-implementation's evaluated object or input coverage. Both nodes load
-`/configuration` from the original
-[`scoped-settings.json`](../../depthai_nodes/algorithms/measure_anything/implementation/scoped-settings.json).
-Settings are frozen and have no public override API. Computation uses NumPy,
-SciPy and OpenCV, without custom native kernels or a compiler.
+The reviewed computation requires only Python stdlib, NumPy 2.2.6, and headless
+OpenCV 4.12.0.88 (no custom C/C++ kernels, no SciPy calls at inference, and no
+external weight files). The `measure-anything` extra retains the repository
+numerical pins (`numpy==2.2.6`, `opencv-python-headless==4.12.0.88`,
+`scipy==1.15.3`) for worker thread-isolation compatibility. No custom compiler
+or native build is required. The optional `box-measurement` extra provides
+Open3D for support-plane calibration in applications that need it.
 
-The [manifest](../../depthai_nodes/algorithms/measure_anything/manifest.json)
-separates reference candidate/source hashes from production-port file hashes.
-The reference build is a source archive, not a container image. Import relocation,
-neutral scene types, lazy dependency loading and public API naming are integration
-adaptations; the port is not presented as the original evaluated artifact.
-
-## Public evidence export
-
-[`evaluation-evidence.json`](../../depthai_nodes/algorithms/measure_anything/implementation/evaluation-evidence.json)
-is a derived public export. It retains scoring parameters, metric definitions,
-run/evaluation identities, denominators, units, numerical results and suppressed
-values. Nonpublic links and review administration metadata are removed. Internal
-support-module paths use neutral `reference/` labels with original file hashes.
-Source comparison tooling and its integrity checks are maintained privately.
-Schema and metric-version labels use public names. Public policy digests are recomputed;
-reference policy digests remain alongside them. The `public_export` block records
-the original evidence checksum and these transformations.
-
-The visualization is also a declared public export. Its embedded `public_export`
-block records the original guide/evidence checksums. Predictions, point samples,
-example geometry, reference dimensions, accuracy cross-checks and timing samples
-are unchanged. Its links resolve to bundled settings, evidence, manifest and
-public node source. No new evaluation or hardware measurement is added by export.
-
-The validator checks both installed export hashes, reference-to-port mapping,
-frozen settings, candidate/review/run/approval linkage and displayed metrics.
-Original artifacts and the export process are retained by the algorithm maintainers;
-users do not need access to those systems to use the package or inspect its evidence.
+The standalone
+[interactive guide](../../depthai_nodes/algorithms/measure_anything/implementation/visualization.html)
+(SHA-256 `14694f59d233d1da743f7347a070eb51bf1ed9ba2bd30c4b5ecae63c68a6c401`, copied
+byte-for-byte from `BoxLabRunners` after passing independent selection review)
+documents all 882 validation outcomes, four full-resolution unblurred validation
+replays (`V870`, `V861`, `V158`, `V762`), and the combined validation and
+held-out test receipts.
 
 ## Evaluation and integration coverage
 
-The [retained numerical comparison](comparison.json) covers 15 synthetic scenes,
-three standalone fits and 18 authorized decoded validation scenes. All 99
-validation proposals and 19 eligible objects agree in membership, ordering,
-decisions and selected-point order. Maximum geometry difference is zero at
-absolute tolerance 1e-9 and relative tolerance zero. The cache has its own recorded
-manifest identity; it is not relabeled as the evaluated dataset release.
+The [aggregate evidence](../../depthai_nodes/algorithms/measure_anything/implementation/evaluation-evidence.json)
+describes the frozen source on release `release-94ace9eefc1e44a7b9b43b47c71794b4`.
+Both splits use a supplied plane, the same execution declaration, and
+`boxlab-run-metrics/3`. Both completed 882/882 snapshots without a processing failure.
 
-Historical reference and port checks used macOS arm64, Python 3.12.2, DepthAI 3.12.0,
-NumPy 2.2.6, SciPy 1.15.3 and OpenCV-headless 4.12.0.88. Numerical dependencies
-matched the reference, which used Python 3.12.13. Installed package integrity,
-native SDK message checks, same-host pipeline integration and the guide's offline
-interactions are verified separately from reference accuracy and throughput.
+| Split      | Hits / FP / misses (Recall) | Precision | Complete / refs | All ≤ 5 mm / refs | L/W/H MAE (mm)       | L/W/H MRAE (%)     | L/W/H contributors |
+| ---------- | --------------------------- | --------- | --------------- | ----------------- | -------------------- | ------------------ | ------------------ |
+| Validation | 925 / 26 / 25 (97.37%)      | 97.27%    | 925/950         | 324/950 (34.11%)  | 12.72 / 11.55 / 4.48 | 3.03 / 3.72 / 2.41 | 925 / 925 / 925    |
+| Test       | 928 / 18 / 25 (97.38%)      | 98.10%    | 928/953         | 331/953 (34.73%)  | 11.77 / 10.65 / 4.14 | 2.95 / 3.60 / 2.05 | 928 / 928 / 928    |
 
-The packaged MeasureAnything extra now pins OpenCV-headless 4.10.0.84 instead.
-Repository CI exercises that runtime, but full reference parity and algorithm
-accuracy/performance have not been established for the dependency override.
-Original dependency hashes and accuracy/performance evidence remain attributed to
-the 4.12.0.88 environment. Future algorithm evaluation will use 4.10.0.84.
+Errors use complete matches. Each relative error uses its assigned reference
+dimension before averaging. Median and 95th-percentile held-out test errors
+remain suppressed per Workbench privacy policy. Individual matches, ranked
+examples, and raw receipts are unavailable here.
 
-The public-export update reran the 15 synthetic scenes and three standalone fits
-with identical outputs. The historical 18-scene comparison was not rerun. The
-installed wheel passed 50 native SDK checks and offline guide checks covering
-keyboard focus, portable links, displayed metrics and 663 retained replay samples.
-
-Full evaluation inputs are not distributed. Synthetic integration fixtures do not
-reproduce the complete benchmark. Previously published reference dimensions have
-0.01 mm display precision. Held-out median/P95 remain suppressed; individual
-reference poses and IoUs are unavailable. Derived error plots do not add new
-reference labels or evaluation results.
+The [synthetic comparison](comparison.json) verifies exact parity against the
+frozen source archive (`4c6da7bb3a8463c3b52d8bb25646f740602b1470c0c70cfda44e3fc8ace83ddf`)
+across all nine synthetic scenes (`atol=1e-8, rtol=0`) plus 50 real decoded
+TRAIN scenes (82 candidates, 54 eligible — 100% bit-exact decisions, ordered
+index hashes, and fitted cuboids). Run
+`python -m pytest tests/measure_anything_reference` with the extra installed.
 
 ## Limits
 
-Guide timings distinguish three-parcel application throughput using predecoded
-images and fresh inference from parcel-node intervals in replay paced at 3 FPS.
-They exclude camera/file decoding and display; node intervals also exclude upstream
-inference and cloud generation. They establish neither camera-to-result latency,
-maximum throughput nor a controlled scaling law with object count.
-
-Other image grids retain a one-time warning without an equivalent accuracy claim.
-Nested Python messages have no XLink or RemoteConnection serialization. The
-removed synthetic demo exceeded its 5 mm length tolerance (213.599998 mm versus
-220 mm); removal does not correct that algorithm/fixture limitation. Changes to
-computation or settings need review and evaluation before another integration.
-Rollback restores code, settings, dependencies, assets and manifest together.
+Preserve the scene's plane, unrectified camera grids, calibration, and point order
+(continuity features depend on detector-emitted segment order).
+A failed frame, an empty result, and an incomplete fit have different meanings.
+The source scores do not establish device throughput or downstream accuracy.
+Roll back by restoring the entire previously verified package and dependencies.

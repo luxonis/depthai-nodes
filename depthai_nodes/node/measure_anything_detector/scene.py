@@ -1,8 +1,8 @@
-"""DepthAI message conversion into the frozen MeasureAnything computation types."""
+"""Convert DepthAI messages to the MeasureAnything algorithm's scene types."""
 
 from __future__ import annotations
 
-from typing import Literal, cast
+from typing import Any, Literal, cast
 
 import cv2
 import depthai as dai
@@ -18,6 +18,7 @@ from depthai_nodes.algorithms.measure_anything import (
     Vec3,
 )
 from depthai_nodes.algorithms.measure_anything import SupportPlane as AlgorithmPlane
+from depthai_nodes.algorithms.measure_anything.implementation.scene import CameraDomain
 from depthai_nodes.message.measure_anything import _MeasureAnythingSourceTiming
 from depthai_nodes.message.support_plane import SupportPlane
 
@@ -69,9 +70,9 @@ def _upward_support_plane(supportPlane: SupportPlane) -> SupportPlane:
     return supportPlane
 
 
-def _pose_to_reference(metadata: dai.ImgTransformation):
+def _pose_to_reference(metadata: dai.ImgTransformation, *, reference_only=False):
     try:
-        if metadata is None or not metadata.isValid():
+        if metadata is None or (not reference_only and not metadata.isValid()):
             raise SceneInputError("missing_camera_metadata")
         extrinsics = metadata.getExtrinsics()
         if not extrinsics.hasValidRotationMatrix():
@@ -90,6 +91,78 @@ def _pose_to_reference(metadata: dai.ImgTransformation):
         return (extrinsics.toDeviceId, extrinsics.toCameraSocket), pose
     except RuntimeError as exc:
         raise SceneInputError("invalid_camera_metadata") from exc
+
+
+def _calibration(metadata, pose):
+    intrinsics = np.asarray(metadata.getIntrinsicMatrix(), dtype=np.float64)
+    coefficients = np.asarray(metadata.getDistortionCoefficients(), dtype=np.float64)
+    if (
+        intrinsics.shape != (3, 3)
+        or not np.isfinite(intrinsics).all()
+        or np.linalg.det(intrinsics) == 0
+        or coefficients.ndim != 1
+        or not np.isfinite(coefficients).all()
+    ):
+        raise SceneInputError("invalid_camera_metadata")
+    model = metadata.getDistortionModel()
+    if model == dai.CameraModel.Perspective and len(coefficients) in (
+        0,
+        4,
+        5,
+        8,
+        12,
+        14,
+    ):
+        distortion = "perspective"
+    elif model == dai.CameraModel.Fisheye and len(coefficients) == 4:
+        distortion = "fisheye"
+    else:
+        raise SceneInputError("unsupported_distortion_model")
+    referenceToCamera = np.linalg.inv(pose)
+    return (
+        cast(Matrix3, tuple(map(tuple, intrinsics.tolist()))),
+        distortion,
+        tuple(coefficients.tolist()),
+        cast(Matrix4, tuple(map(tuple, referenceToCamera.tolist()))),
+    )
+
+
+def _decode_nv12_rgb(
+    imgFrame: dai.ImgFrame, width: int, height: int
+) -> NDArray[np.uint8]:
+    """Decode NV12 directly to RGB in one OpenCV pass when layout is standard."""
+    if width % 2 == 0 and height % 2 == 0:
+        data: Any = imgFrame.getData()
+        stride = imgFrame.getStride() or width
+        planeStride = imgFrame.getPlaneStride() or (stride * height)
+        p1 = getattr(imgFrame.fb, "p1Offset", 0)
+        p2 = getattr(imgFrame.fb, "p2Offset", 0) or (p1 + planeStride)
+        yEnd = p1 + stride * (height - 1) + width
+        uvEnd = p2 + stride * (height // 2 - 1) + width
+        if (
+            stride >= width
+            and p1 >= 0
+            and p2 >= 0
+            and yEnd <= len(data)
+            and uvEnd <= len(data)
+        ):
+            luminance = np.ndarray(
+                (height, width), np.uint8, buffer=data, offset=p1, strides=(stride, 1)
+            )
+            chroma = np.ndarray(
+                (height // 2, width // 2, 2),
+                np.uint8,
+                buffer=data,
+                offset=p2,
+                strides=(stride, 2, 1),
+            )
+            return cast(
+                NDArray[np.uint8],
+                cv2.cvtColorTwoPlane(luminance, chroma, cv2.COLOR_YUV2RGB_NV12),
+            )
+    return cast(
+        NDArray[np.uint8], cv2.cvtColor(imgFrame.getCvFrame(), cv2.COLOR_BGR2RGB)
+    )
 
 
 def prepare_scene(
@@ -114,13 +187,44 @@ def prepare_scene(
     rectification, crop, or scale. No image resize or point filtering occurs here.
     """
     with np.errstate(over="ignore", invalid="ignore"):
-        xyz = np.array(pointCloud.getPoints(), dtype=np.float32, copy=True)
+        raw = pointCloud.getPoints()
+        if (
+            isinstance(raw, np.ndarray)
+            and raw.dtype == np.float32
+            and raw.flags.c_contiguous
+            and raw.flags.owndata
+        ):
+            xyz = raw
+        else:
+            xyz = np.array(raw, dtype=np.float32, copy=True)
     if xyz.size == 0:
         xyz = xyz.reshape(0, 3)
     if xyz.ndim != 2 or xyz.shape[1] != 3 or not np.isfinite(xyz).all():
         raise SceneInputError("invalid_point_cloud")
     xyz.flags.writeable = False
-    reference, _ = _pose_to_reference(pointCloud.getTransformation())
+    depth = pointCloud.getTransformation()
+    width, height = depth.getSize()
+    reference_only = (width, height) == (0, 0)
+    reference, pose = _pose_to_reference(depth, reference_only=reference_only)
+    if reference_only:
+        # Without a depth grid, the SDK marks the transform invalid even
+        # with valid extrinsics. Accept it only with default projection fields.
+        if (
+            depth.getSourceSize() != (0, 0)
+            or depth.getSrcCrops()
+            or depth.getDistortionCoefficients()
+            or depth.getDistortionModel() != dai.CameraModel.Perspective
+            or not np.array_equal(depth.getSourceIntrinsicMatrix(), np.eye(3))
+            or not np.array_equal(depth.getIntrinsicMatrix(), np.eye(3))
+            or not np.array_equal(depth.getTransformationMatrix(), np.eye(3))
+            or reference[1] == dai.CameraBoardSocket.AUTO
+        ):
+            raise SceneInputError("invalid_depth_grid")
+        domain = None
+    elif width > 0 and height > 0:
+        domain = CameraDomain("depth", width, height, *_calibration(depth, pose))
+    else:
+        raise SceneInputError("invalid_depth_grid")
     frame = f"{reference[0]}/{reference[1].name}"
     views = []
     for role, imgFrame in zip(("color", "left", "right"), (color, left, right)):
@@ -131,33 +235,7 @@ def prepare_scene(
         size = (imgFrame.getWidth(), imgFrame.getHeight())
         if metadata.getSize() != size:
             raise SceneInputError("calibration_grid_mismatch")
-        intrinsics = np.asarray(metadata.getIntrinsicMatrix(), dtype=np.float64)
-        coefficients = np.asarray(
-            metadata.getDistortionCoefficients(), dtype=np.float64
-        )
-        if (
-            intrinsics.shape != (3, 3)
-            or not np.isfinite(intrinsics).all()
-            or np.linalg.det(intrinsics) == 0
-            or coefficients.ndim != 1
-            or not np.isfinite(coefficients).all()
-        ):
-            raise SceneInputError("invalid_camera_metadata")
-        model = metadata.getDistortionModel()
-        if model == dai.CameraModel.Perspective and len(coefficients) in (
-            0,
-            4,
-            5,
-            8,
-            12,
-            14,
-        ):
-            distortion = "perspective"
-        elif model == dai.CameraModel.Fisheye and len(coefficients) == 4:
-            distortion = "fisheye"
-        else:
-            raise SceneInputError("unsupported_distortion_model")
-        referenceToCamera = np.linalg.inv(pose)
+        calibration = _calibration(metadata, pose)
         if role == "color":
             if imgFrame.getType() not in (
                 dai.ImgFrame.Type.NV12,
@@ -167,7 +245,10 @@ def prepare_scene(
                 dai.ImgFrame.Type.BGR888p,
             ):
                 raise SceneInputError("invalid_color_format")
-            pixels = cv2.cvtColor(imgFrame.getCvFrame(), cv2.COLOR_BGR2RGB)
+            if imgFrame.getType() == dai.ImgFrame.Type.NV12:
+                pixels = _decode_nv12_rgb(imgFrame, size[0], size[1])
+            else:
+                pixels = cv2.cvtColor(imgFrame.getCvFrame(), cv2.COLOR_BGR2RGB)
             expected = (*size[::-1], 3)
         else:
             if imgFrame.getType() not in (
@@ -180,18 +261,10 @@ def prepare_scene(
         if pixels.shape != expected or pixels.dtype != np.uint8:
             raise SceneInputError("invalid_image_pixels")
         pixels.flags.writeable = False
-        views.append(
-            CameraView(
-                role,
-                cast(NDArray[np.uint8], pixels),
-                cast(Matrix3, tuple(map(tuple, intrinsics.tolist()))),
-                distortion,
-                tuple(coefficients.tolist()),
-                cast(Matrix4, tuple(map(tuple, referenceToCamera.tolist()))),
-            )
-        )
+        views.append(CameraView(role, cast(NDArray[np.uint8], pixels), *calibration))
     return Scene(
-        PointCloud(xyz, frame),
+        PointCloud(cast(NDArray[np.float32], xyz), frame),
         AlgorithmPlane(supportPlane.normal, supportPlane.offset_mm, frame),
         tuple(views),
+        domain,
     )
