@@ -124,6 +124,57 @@ def bad_ready(connection, name, identity):
     connection.close()
 
 
+def slow_head_worker(connection, name, identity):
+    """Run ticket 1 slowly and later tickets quickly to test out-of-order release."""
+    from multiprocessing.shared_memory import SharedMemory
+
+    memory = SharedMemory(name=name)
+    try:
+        transport.send(
+            connection,
+            dict(
+                kind="ready",
+                identity=identity,
+                candidate=algorithm.ALGORITHM_ID,
+                settings=settings_digest(),
+                manifest=manifest_digest(),
+                limits=runtime.isolate_threads(),
+                pid=os.getpid(),
+            ),
+        )
+        while True:
+            request = transport.receive(connection)
+            if request is None:
+                break
+            key = request["identity"]
+            ticket = key[3]
+            scene, start = transport.unpack_scene(memory.buf, request["scene"])
+            started = time.monotonic_ns()
+            time.sleep(0.8 if ticket == 1 else 0.1)
+            rows = transport.pack_results(
+                memory.buf,
+                [candidate()],
+                scene.cloud.xyz_mm,
+                start,
+            )
+            transport.send(
+                connection,
+                dict(
+                    kind="result",
+                    identity=key,
+                    rows=rows,
+                    error=None,
+                    started_ns=started,
+                    ended_ns=time.monotonic_ns(),
+                    pid=os.getpid(),
+                ),
+            )
+            scene = None
+    finally:
+        memory.close()
+        connection.close()
+
+
 def small_scene(frame=None):
     scene = prepare_scene(*messages(), PLANE)
     if frame:
@@ -724,6 +775,43 @@ class StreamingTests(unittest.TestCase):
             self.assertEqual(detector._runtimeCounters["admitted"], 4)
             self.assertEqual(detector._runtimeCounters["published"], 4)
             self.assertEqual(detector._runtimeCounters["cancelled"], 0)
+
+    def test_fast_worker_slot_releases_before_slow_head_while_preserving_fifo(self):
+        timings = {}
+
+        class TrackingSupervisor(Supervisor):
+            def release(self, job):
+                timings[job.ticket] = dict(job.timing)
+                return super().release(job)
+
+        with patch.object(
+            runtime,
+            "Supervisor",
+            partial(TrackingSupervisor, entrypoint=slow_head_worker),
+        ):
+            with dai.Pipeline(False) as p:
+                source = p.create(Source)
+                detector = p.create(MeasureAnythingDetector).build(
+                    *source.outputs, PLANE, numWorkers=2
+                )
+                dq = detector.out.createOutputQueue(maxSize=4, blocking=True)
+                p.start()
+                for sequence in (10, 20, 30):
+                    for port, message in zip(source.outputs, messages(sequence)):
+                        port.send(message)
+                received = [dq.get(timedelta(seconds=10)) for _ in range(3)]
+                p.stop()
+        self.assertEqual([r.getSequenceNum() for r in received], [10, 20, 30])
+        self.assertEqual(set(timings), {1, 2, 3})
+        # Ticket 2 finished on worker B, released its slot immediately, and
+        # ticket 3 started on that same worker BEFORE slow ticket 1 finished.
+        self.assertEqual(timings[2]["pid"], timings[3]["pid"])
+        self.assertNotEqual(timings[1]["pid"], timings[2]["pid"])
+        self.assertLess(timings[3]["started_ns"], timings[1]["ended_ns"])
+        self.assertEqual(detector._runtimeCounters["admitted"], 3)
+        self.assertEqual(detector._runtimeCounters["published"], 3)
+        self.assertEqual(detector._runtimeCounters["cancelled"], 0)
+        self.assertFalse(multiprocessing.active_children())
 
     def test_stop_with_unconsumed_outputs(self):
         for _ in range(2):

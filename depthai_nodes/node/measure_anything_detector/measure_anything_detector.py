@@ -396,23 +396,26 @@ class MeasureAnythingDetector(dai.node.ThreadedHostNode):
             while self.isRunning():
                 runtime.poll()
                 progress = False
+                for key, (common, job, result) in list(pending.items()):
+                    if job is None or not job.done:
+                        continue
+                    try:
+                        result = (
+                            self._failure(common, RuntimeError(job.error))
+                            if job.error
+                            else self._batch(job.scene, common, job.candidates)
+                        )
+                    except Exception as exc:
+                        result = self._failure(common, exc)
+                    runtime.release(job)
+                    pending[key] = (common, None, result)
+                    progress = True
                 while pending and self.isRunning():
                     first = next(iter(pending))
-                    common, job, result = pending[first]
+                    _, job, result = pending[first]
                     if job is not None:
-                        if not job.done:
-                            break
-                        try:
-                            result = (
-                                self._failure(common, RuntimeError(job.error))
-                                if job.error
-                                else self._batch(job.scene, common, job.candidates)
-                            )
-                        except Exception as exc:
-                            result = self._failure(common, exc)
+                        break
                     self.out.send(result)
-                    if job is not None:
-                        runtime.release(job)
                     del pending[first]
                     self._runtimeCounters["published"] += 1
                     progress = True
@@ -422,7 +425,7 @@ class MeasureAnythingDetector(dai.node.ThreadedHostNode):
                     continue
                 while (
                     self.isRunning()
-                    and len(pending) < self._numWorkers
+                    and len(pending) < 2 * self._numWorkers
                     and runtime.idle is not None
                 ):
                     group = cast(dai.MessageGroup | None, self._sceneInput.tryGet())
