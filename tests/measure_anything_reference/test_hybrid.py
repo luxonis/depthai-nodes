@@ -188,10 +188,11 @@ def test_hybrid_matches_reference_geometries():
                 else:
                     assert box is not None
                     for field, value in asdict(box).items():
+                        # Allow minor float32 BLAS rounding across Accelerate and OpenBLAS.
                         np.testing.assert_allclose(
                             value,
                             reference[field],
-                            atol=1e-8,
+                            atol=1e-4,
                             rtol=0,
                             err_msg=f"{key}.{field}",
                         )
@@ -217,7 +218,9 @@ def test_measure_is_invariant_to_rigid_transform():
     moved_xyz = (cloud.xyz_mm.astype(np.float64) @ rot.T + shift).astype(np.float32)
     normal = rot @ np.asarray(scene.plane.normal, dtype=np.float64)
     offset = float(scene.plane.offset_mm - np.dot(normal, shift))
-    moved_plane = SupportPlane(tuple(float(v) for v in normal), offset, scene.plane.frame)
+    moved_plane = SupportPlane(
+        tuple(float(v) for v in normal), offset, scene.plane.frame
+    )
     moved = callbacks.measure(PointCloud(moved_xyz, cloud.frame), moved_plane)
     assert moved is not None
     np.testing.assert_allclose(

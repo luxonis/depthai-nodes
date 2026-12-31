@@ -177,7 +177,8 @@ def test_candidate_and_suppressed_metrics_are_checked(installed_copy):
     evaluation["metrics"]["dimension_errors_mm"]["height"]["median_absolute"] = 0
     _write_evidence(root, manifest, evidence)
     with pytest.raises(
-        ValueError, match="Suppressed metric must remain null|Visualization metrics mismatch"
+        ValueError,
+        match="Suppressed metric must remain null|Visualization metrics mismatch",
     ):
         _validate(root, manifest, check_bindings=False)
 

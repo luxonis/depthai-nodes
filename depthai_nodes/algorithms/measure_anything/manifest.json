@@ -32,7 +32,7 @@
       "depthai_nodes/node/measure_anything_detector/__init__.py": "4b47171911e6ffae1c0d8ff80128b603f54beadbc65cb3c893ba697db23d530a",
       "depthai_nodes/node/measure_anything_detector/measure_anything_detector.py": "cd06e49979284f8564c5789dda6fe58bfe3c75f634382db131586481fa5dd587",
       "depthai_nodes/node/measure_anything_detector/runtime.py": "4f56f10593dce383b9c26c1db3ba6c88f6ca4e253e6a21d0ea62260f09e88ea6",
-      "depthai_nodes/node/measure_anything_detector/scene.py": "cbbb500a35cfd3202b671841979e7d975037fe52c4a9744b03079bee8f2c66d7",
+      "depthai_nodes/node/measure_anything_detector/scene.py": "a851ac215f8409366227febe85016c422ee120488cc9c1d194004ead65654b3f",
       "depthai_nodes/node/measure_anything_detector/transport.py": "c71907e66f621ad4369690e3b6a560ad092f0099190b69e705f85eb52c3bb7f6",
       "depthai_nodes/node/measure_anything_dimensioner/__init__.py": "f23c5d006aa7a0e8b0700c2736c6f0e3ee143fd6c56230a6d854bda01be7c371",
       "depthai_nodes/node/measure_anything_dimensioner/measure_anything_dimensioner.py": "d47cd2872cf2f30f98f93de93a91da0a983bfef1568991e67d6e2c81de0b1f6f"

@@ -7,9 +7,11 @@ repos:
       - id: ruff
         args: [--fix, --exit-non-zero-on-fix]
         types_or: [python, pyi, jupyter]
+        exclude: ^depthai_nodes/algorithms/measure_anything/implementation/hybrid/
       - id: ruff-format
         args: [--line-length, '88']
         types_or: [python, pyi, jupyter]
+        exclude: ^depthai_nodes/algorithms/measure_anything/implementation/hybrid/
 
   - repo: https://github.com/PyCQA/docformatter
     rev: v1.7.7
@@ -17,6 +19,7 @@ repos:
       - id: docformatter
         additional_dependencies: [tomli]
         args: [--in-place]
+        exclude: ^depthai_nodes/algorithms/measure_anything/implementation/hybrid/
 
   - repo: https://github.com/executablebooks/mdformat
     rev: 0.7.10

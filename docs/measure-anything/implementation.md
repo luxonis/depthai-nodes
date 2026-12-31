@@ -61,10 +61,10 @@ describes the frozen source on release `release-94ace9eefc1e44a7b9b43b47c71794b4
 Both splits use a supplied plane, the same execution declaration, and
 `boxlab-run-metrics/3`. Both completed 882/882 snapshots without a processing failure.
 
-| Split      | Hits / FP / misses (Recall) | Precision | Complete / refs | All ≤ 5 mm / refs | L/W/H MAE (mm)       | L/W/H MRAE (%)      | L/W/H contributors |
-| ---------- | --------------------------- | --------- | --------------- | ----------------- | -------------------- | ------------------- | ------------------ |
-| Validation | 925 / 26 / 25 (97.37%)      | 97.27%    | 925/950         | 324/950 (34.11%)  | 12.72 / 11.55 / 4.48 | 3.03 / 3.72 / 2.41  | 925 / 925 / 925    |
-| Test       | 928 / 18 / 25 (97.38%)      | 98.10%    | 928/953         | 331/953 (34.73%)  | 11.77 / 10.65 / 4.14 | 2.95 / 3.60 / 2.05  | 928 / 928 / 928    |
+| Split      | Hits / FP / misses (Recall) | Precision | Complete / refs | All ≤ 5 mm / refs | L/W/H MAE (mm)       | L/W/H MRAE (%)     | L/W/H contributors |
+| ---------- | --------------------------- | --------- | --------------- | ----------------- | -------------------- | ------------------ | ------------------ |
+| Validation | 925 / 26 / 25 (97.37%)      | 97.27%    | 925/950         | 324/950 (34.11%)  | 12.72 / 11.55 / 4.48 | 3.03 / 3.72 / 2.41 | 925 / 925 / 925    |
+| Test       | 928 / 18 / 25 (97.38%)      | 98.10%    | 928/953         | 331/953 (34.73%)  | 11.77 / 10.65 / 4.14 | 2.95 / 3.60 / 2.05 | 928 / 928 / 928    |
 
 Errors use complete matches. Each relative error uses its assigned reference
 dimension before averaging. Median and 95th-percentile held-out test errors

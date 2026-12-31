@@ -127,7 +127,9 @@ def _calibration(metadata, pose):
     )
 
 
-def _decode_nv12_rgb(imgFrame: dai.ImgFrame, width: int, height: int) -> NDArray[np.uint8]:
+def _decode_nv12_rgb(
+    imgFrame: dai.ImgFrame, width: int, height: int
+) -> NDArray[np.uint8]:
     """Decode NV12 directly to RGB in one OpenCV pass when layout is standard."""
     if width % 2 == 0 and height % 2 == 0:
         data = imgFrame.getData()
@@ -137,7 +139,13 @@ def _decode_nv12_rgb(imgFrame: dai.ImgFrame, width: int, height: int) -> NDArray
         p2 = getattr(imgFrame.fb, "p2Offset", 0) or (p1 + planeStride)
         yEnd = p1 + stride * (height - 1) + width
         uvEnd = p2 + stride * (height // 2 - 1) + width
-        if stride >= width and p1 >= 0 and p2 >= 0 and yEnd <= len(data) and uvEnd <= len(data):
+        if (
+            stride >= width
+            and p1 >= 0
+            and p2 >= 0
+            and yEnd <= len(data)
+            and uvEnd <= len(data)
+        ):
             luminance = np.ndarray(
                 (height, width), np.uint8, buffer=data, offset=p1, strides=(stride, 1)
             )
@@ -148,8 +156,13 @@ def _decode_nv12_rgb(imgFrame: dai.ImgFrame, width: int, height: int) -> NDArray
                 offset=p2,
                 strides=(stride, 2, 1),
             )
-            return cv2.cvtColorTwoPlane(luminance, chroma, cv2.COLOR_YUV2RGB_NV12)
-    return cv2.cvtColor(imgFrame.getCvFrame(), cv2.COLOR_BGR2RGB)
+            return cast(
+                NDArray[np.uint8],
+                cv2.cvtColorTwoPlane(luminance, chroma, cv2.COLOR_YUV2RGB_NV12),
+            )
+    return cast(
+        NDArray[np.uint8], cv2.cvtColor(imgFrame.getCvFrame(), cv2.COLOR_BGR2RGB)
+    )
 
 
 def prepare_scene(
