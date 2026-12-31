@@ -127,6 +127,31 @@ def _calibration(metadata, pose):
     )
 
 
+def _decode_nv12_rgb(imgFrame: dai.ImgFrame, width: int, height: int) -> NDArray[np.uint8]:
+    """Decode NV12 directly to RGB in one OpenCV pass when layout is standard."""
+    if width % 2 == 0 and height % 2 == 0:
+        data = imgFrame.getData()
+        stride = imgFrame.getStride() or width
+        planeStride = imgFrame.getPlaneStride() or (stride * height)
+        p1 = getattr(imgFrame.fb, "p1Offset", 0)
+        p2 = getattr(imgFrame.fb, "p2Offset", 0) or (p1 + planeStride)
+        yEnd = p1 + stride * (height - 1) + width
+        uvEnd = p2 + stride * (height // 2 - 1) + width
+        if stride >= width and p1 >= 0 and p2 >= 0 and yEnd <= len(data) and uvEnd <= len(data):
+            luminance = np.ndarray(
+                (height, width), np.uint8, buffer=data, offset=p1, strides=(stride, 1)
+            )
+            chroma = np.ndarray(
+                (height // 2, width // 2, 2),
+                np.uint8,
+                buffer=data,
+                offset=p2,
+                strides=(stride, 2, 1),
+            )
+            return cv2.cvtColorTwoPlane(luminance, chroma, cv2.COLOR_YUV2RGB_NV12)
+    return cv2.cvtColor(imgFrame.getCvFrame(), cv2.COLOR_BGR2RGB)
+
+
 def prepare_scene(
     pointCloud: dai.PointCloudData,
     color: dai.ImgFrame,
@@ -149,7 +174,16 @@ def prepare_scene(
     rectification, crop, or scale. No image resize or point filtering occurs here.
     """
     with np.errstate(over="ignore", invalid="ignore"):
-        xyz = np.array(pointCloud.getPoints(), dtype=np.float32, copy=True)
+        raw = pointCloud.getPoints()
+        if (
+            isinstance(raw, np.ndarray)
+            and raw.dtype == np.float32
+            and raw.flags.c_contiguous
+            and raw.flags.owndata
+        ):
+            xyz = raw
+        else:
+            xyz = np.array(raw, dtype=np.float32, copy=True)
     if xyz.size == 0:
         xyz = xyz.reshape(0, 3)
     if xyz.ndim != 2 or xyz.shape[1] != 3 or not np.isfinite(xyz).all():
@@ -198,7 +232,10 @@ def prepare_scene(
                 dai.ImgFrame.Type.BGR888p,
             ):
                 raise SceneInputError("invalid_color_format")
-            pixels = cv2.cvtColor(imgFrame.getCvFrame(), cv2.COLOR_BGR2RGB)
+            if imgFrame.getType() == dai.ImgFrame.Type.NV12:
+                pixels = _decode_nv12_rgb(imgFrame, size[0], size[1])
+            else:
+                pixels = cv2.cvtColor(imgFrame.getCvFrame(), cv2.COLOR_BGR2RGB)
             expected = (*size[::-1], 3)
         else:
             if imgFrame.getType() not in (

@@ -446,7 +446,7 @@ class MeasureAnythingDetector(dai.node.ThreadedHostNode):
                     pending[ticket] = common, job, failed
                     scene = None
                 if not progress:
-                    time.sleep(0.005)
+                    time.sleep(0.001)
         finally:
             self._runtimeCounters["cancelled"] += len(pending)
             pending.clear()

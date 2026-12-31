@@ -121,13 +121,20 @@ def pack_scene(memory, scene):
             for v in scene.views
         ],
     )
-    decoded, image_start = unpack_scene(memory, wire, check_values=False)
-    targets = [decoded.cloud.xyz_mm, *(v.image for v in decoded.views)]
-    for source, target in zip(arrays, targets):
-        target.flags.writeable = True
+    offset = 0
+    retained_cloud = None
+    image_start = 0
+    for index, (source, desc) in enumerate(zip(arrays, descriptions)):
+        target = np.ndarray(
+            source.shape, dtype=source.dtype, buffer=memory, offset=desc[0]
+        )
         target[:] = source
         target.flags.writeable = False
-    return wire, replace(scene, views=(), cloud=decoded.cloud), image_start
+        if index == 0:
+            retained_cloud = algorithm.PointCloud(target, scene.cloud.frame)
+            image_start = aligned(desc[0] + source.nbytes)
+    assert retained_cloud is not None
+    return wire, replace(scene, views=(), cloud=retained_cloud), image_start
 
 
 def _check_calibration(data, role):
