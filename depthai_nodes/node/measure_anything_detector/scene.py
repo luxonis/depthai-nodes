@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Literal, cast
+from typing import Any, Literal, cast
 
 import cv2
 import depthai as dai
@@ -132,7 +132,7 @@ def _decode_nv12_rgb(
 ) -> NDArray[np.uint8]:
     """Decode NV12 directly to RGB in one OpenCV pass when layout is standard."""
     if width % 2 == 0 and height % 2 == 0:
-        data = imgFrame.getData()
+        data: Any = imgFrame.getData()
         stride = imgFrame.getStride() or width
         planeStride = imgFrame.getPlaneStride() or (stride * height)
         p1 = getattr(imgFrame.fb, "p1Offset", 0)
@@ -263,7 +263,7 @@ def prepare_scene(
         pixels.flags.writeable = False
         views.append(CameraView(role, cast(NDArray[np.uint8], pixels), *calibration))
     return Scene(
-        PointCloud(xyz, frame),
+        PointCloud(cast(NDArray[np.float32], xyz), frame),
         AlgorithmPlane(supportPlane.normal, supportPlane.offset_mm, frame),
         tuple(views),
         domain,
