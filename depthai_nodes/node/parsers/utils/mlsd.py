@@ -44,7 +44,6 @@ def get_lines(
     vmap: np.ndarray,
     score_thr: float,
     dist_thr: float,
-    input_size: int = 512,
 ) -> tuple[np.ndarray, list[float]]:
     """Get lines from the detected points and scores. The lines are filtered by the
     score threshold and distance threshold. Used for MLSD model.
@@ -52,13 +51,13 @@ def get_lines(
     Args:
         pts: Detected points.
         pts_score: Confidence scores for the detected points.
-        vmap: Vector map.
+        vmap: Vector map of shape (h, w, 4).
         score_thr: Confidence score threshold for detected lines.
         dist_thr: Minimum line length in output-map pixels.
-        input_size: Input size of the model.
 
     Returns:
-        Detected lines and their confidence scores.
+        Detected lines, normalized by the size of the vector map, and their confidence
+        scores.
     """
     # Extract coordinates for all points
     ys, xs = pts[:, 0], pts[:, 1]
@@ -73,9 +72,11 @@ def get_lines(
     # Apply both thresholds in one go
     keep = (pts_score > score_thr) & (dists > dist_thr)
 
-    # Stack lines and normalize to [0,1] for input_size
+    # Stack lines and normalize to [0,1]. The points are in output-map pixels, so this
+    # holds for every model input size.
+    map_h, map_w = vmap.shape[:2]
     lines = np.hstack([start_xy[keep], end_xy[keep]]).astype(np.float32)
-    lines = 2 * lines / input_size  # scale: 256→512
+    lines /= np.array([map_w, map_h, map_w, map_h], dtype=np.float32)
 
     return lines, pts_score[keep].tolist()
 
